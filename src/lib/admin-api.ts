@@ -9,6 +9,9 @@ const ADMIN_COOKIE_PATH = "/dashboard";
 
 export type EventStatus = "draft" | "active" | "expired" | "archived";
 
+/** Derived by the API from status + expiry date. */
+export type EventLifecycle = "draft" | "archived" | "active" | "expiring" | "expired_pending_delete";
+
 export interface AdminEvent {
   id: string;
   slug: string;
@@ -16,6 +19,12 @@ export interface AdminEvent {
   eventDate: string | null;
   status: EventStatus;
   effectiveStatus: EventStatus;
+  lifecycle: EventLifecycle;
+  daysLeft: number;
+  clientName: string | null;
+  clientEmail: string | null;
+  lastNotifiedStage: "7d" | "1d" | "expired" | null;
+  deleteAlertSentAt: string | null;
   hasPin: boolean;
   storagePrefix: string;
   layout: "legacy" | "v2";

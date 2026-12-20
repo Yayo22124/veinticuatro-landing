@@ -23,6 +23,7 @@ const ERRORS: Record<string, string> = {
   invalid_title: "Escribe un título.",
   invalid_pin: "El PIN debe tener exactamente 4 dígitos.",
   invalid_event_date: "Fecha inválida.",
+  invalid_client_email: "Correo del cliente inválido.",
 };
 
 function slugify(value: string): string {
@@ -51,6 +52,8 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
   const [eventDate, setEventDate] = useState(event?.eventDate ?? "");
   const [status, setStatus] = useState<EventStatus>(event?.status ?? "draft");
   const [extension, setExtension] = useState<0 | 6 | 12>(event?.extensionMonths ?? 0);
+  const [clientName, setClientName] = useState(event?.clientName ?? "");
+  const [clientEmail, setClientEmail] = useState(event?.clientEmail ?? "");
   const [pin, setPin] = useState("");
   const [legacy, setLegacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +73,8 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
       eventDate: eventDate || null,
       status,
       extensionMonths: extension,
+      clientName: clientName.trim() || null,
+      clientEmail: clientEmail.trim() || null,
       ...(pin ? { pin } : {}),
       ...(editing ? {} : { slug, legacy }),
     };
@@ -125,6 +130,19 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              label="Nombre del cliente"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
+            />
+            <TextField
+              label="Correo del cliente"
+              type="email"
+              value={clientEmail}
+              onChange={(e) => setClientEmail(e.target.value)}
+              helperText="Recibe los avisos de vencimiento (7 días y 1 día antes)."
             />
             <TextField
               label={editing ? "Nuevo PIN (opcional)" : "PIN de acceso (4 dígitos)"}

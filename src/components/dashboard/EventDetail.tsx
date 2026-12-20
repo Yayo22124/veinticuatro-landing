@@ -5,12 +5,14 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -34,15 +36,20 @@ import {
 } from "@/app/dashboard/actions";
 import { BatchUploader } from "@/components/dashboard/BatchUploader";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
-import type { AdminAsset, AdminEvent } from "@/lib/admin-api";
+import type { AdminAsset, AdminEvent, UserRole } from "@/lib/admin-api";
 import {
-  daysUntil,
   EXTENSION_LABELS,
   formatDate,
   formatStorage,
-  STATUS_COLORS,
-  STATUS_LABELS,
+  LIFECYCLE_COLORS,
+  LIFECYCLE_LABELS,
 } from "@/lib/admin-format";
+
+const DELETE_ERRORS: Record<string, string> = {
+  confirmation_required: "Escribe el slug exacto para confirmar.",
+  legacy_purge_requires_sysadmin: "Solo el sysadmin puede borrar los archivos de una galería legacy.",
+  unexpected_storage_prefix: "La carpeta del evento no coincide con la esperada; no se borró nada.",
+};
 
 const KIND_LABELS: Record<AdminAsset["kind"], string> = {
   photo: "Foto",
@@ -67,17 +74,34 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-export function EventDetail({ event, assets }: { event: AdminEvent; assets: AdminAsset[] }) {
+interface EventDetailProps {
+  event: AdminEvent;
+  assets: AdminAsset[];
+  role: UserRole;
+}
+
+export function EventDetail({ event, assets, role }: EventDetailProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
+  const [purgeLegacy, setPurgeLegacy] = useState(false);
+  const [purgeAcknowledged, setPurgeAcknowledged] = useState(false);
   const [report, setReport] = useState<ReconcileReport | null>(null);
   const [message, setMessage] = useState<{ severity: "error" | "success"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isLegacy = event.layout === "legacy";
-  const days = daysUntil(event.expiresAt);
+  const days = event.daysLeft;
+  const canPurgeLegacy = isLegacy && role === "sysadmin";
+  const deleteReady = deleteText === event.slug && (!purgeLegacy || purgeAcknowledged);
+
+  const closeDelete = () => {
+    setConfirmDelete(false);
+    setDeleteText("");
+    setPurgeLegacy(false);
+    setPurgeAcknowledged(false);
+  };
 
   const reconcile = (apply: boolean) =>
     startTransition(async () => {
@@ -104,8 +128,14 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
 
   const removeEvent = () =>
     startTransition(async () => {
-      const result = await deleteEventAction(event.id);
-      if (result && !result.ok) setMessage({ severity: "error", text: `No se pudo borrar: ${result.error}` });
+      const result = await deleteEventAction(event.id, {
+        confirmSlug: deleteText,
+        purgeLegacyStorage: canPurgeLegacy && purgeLegacy,
+      });
+      if (result && !result.ok) {
+        closeDelete();
+        setMessage({ severity: "error", text: DELETE_ERRORS[result.error] ?? `No se pudo borrar: ${result.error}` });
+      }
     });
 
   return (
@@ -123,8 +153,8 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
               <Chip
                 size="small"
                 variant="outlined"
-                label={STATUS_LABELS[event.effectiveStatus]}
-                color={STATUS_COLORS[event.effectiveStatus]}
+                label={LIFECYCLE_LABELS[event.lifecycle]}
+                color={LIFECYCLE_COLORS[event.lifecycle]}
               />
               {isLegacy && <Chip size="small" label="legacy" variant="outlined" />}
               <Typography variant="body2" color="text.secondary">
@@ -132,7 +162,7 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
               </Typography>
             </Stack>
           </div>
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
             <Button
               component="a"
               href={`/gallery/${event.slug}`}
@@ -155,11 +185,25 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
           {message.text}
         </Alert>
       )}
+      {event.lifecycle === "expired_pending_delete" && (
+        <Alert severity="error">
+          Este evento venció el {formatDate(event.expiresAt)} y espera borrado manual. Si el cliente pagó una
+          extensión, edítalo para extender su vigencia; si no, elimínalo al final de esta página.
+        </Alert>
+      )}
+      {event.lifecycle === "expiring" && (
+        <Alert severity="warning">
+          Vence {days === 1 ? "mañana" : `en ${days} días`}.{" "}
+          {event.clientEmail
+            ? `El cliente recibe avisos automáticos en ${event.clientEmail}.`
+            : "Agrega el correo del cliente para que reciba los avisos automáticos."}
+        </Alert>
+      )}
       {isLegacy && (
         <Alert severity="info">
           Galería legacy: sigue leyendo su carpeta original <code>{event.storagePrefix}</code>. Si su slug está en{" "}
           <code>GALLERY_PINS</code>, el PIN y el acceso se controlan desde Vercel. Borrar este evento solo lo quita de
-          D1; nunca borra sus archivos en R2.
+          D1; sus archivos en R2 se conservan salvo que el sysadmin elija purgarlos.
         </Alert>
       )}
       {!event.hasPin && !isLegacy && (
@@ -175,9 +219,14 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
         <Stat label="Visitas" value={event.viewCount.toLocaleString("es-MX")} hint="únicas por día" />
         <Stat label="Descargas" value={event.downloadCount.toLocaleString("es-MX")} />
         <Stat
+          label="Cliente"
+          value={event.clientName ?? "—"}
+          hint={event.clientEmail ?? "sin correo para avisos"}
+        />
+        <Stat
           label="Expira"
           value={formatDate(event.expiresAt)}
-          hint={`${days > 0 ? `en ${days} días` : "expirado"} · ${EXTENSION_LABELS[event.extensionMonths]}`}
+          hint={`${days > 1 ? `en ${days} días` : days === 1 ? "mañana" : "vencido"} · ${EXTENSION_LABELS[event.extensionMonths]}`}
         />
       </Stack>
 
@@ -274,7 +323,7 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {isLegacy
-            ? "Quita el evento de D1 (métricas incluidas). Los archivos legacy en R2 NO se borran."
+            ? "Quita el evento de D1 (métricas incluidas). Por defecto los archivos legacy en R2 se conservan."
             : "Borra el evento, sus métricas y TODOS sus archivos en R2."}
         </Typography>
         <Button color="error" variant="outlined" onClick={() => setConfirmDelete(true)}>
@@ -284,20 +333,59 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
 
       {editing && <EventFormDialog open onClose={() => setEditing(false)} event={event} />}
 
-      <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
+      <Dialog open={confirmDelete} onClose={isPending ? undefined : closeDelete} fullWidth maxWidth="xs">
         <DialogTitle>¿Eliminar “{event.title}”?</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
+            {isLegacy && !purgeLegacy
+              ? "Se quitará el registro y sus métricas. Los archivos en R2 se conservan."
+              : "Se borrarán el registro, sus métricas y todos sus archivos en R2. No se puede deshacer."}{" "}
             Escribe <strong>{event.slug}</strong> para confirmar.
           </DialogContentText>
-          <TextField fullWidth size="small" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
+          <TextField
+            fullWidth
+            size="small"
+            value={deleteText}
+            onChange={(e) => setDeleteText(e.target.value)}
+            slotProps={{ htmlInput: { autoComplete: "off", "aria-label": "Slug del evento" } }}
+          />
+          {canPurgeLegacy && (
+            <Stack sx={{ mt: 2 }}>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={purgeLegacy}
+                    onChange={(e) => {
+                      setPurgeLegacy(e.target.checked);
+                      setPurgeAcknowledged(false);
+                    }}
+                  />
+                }
+                label={`También borrar la carpeta ${event.storagePrefix} en R2`}
+              />
+              {purgeLegacy && (
+                <Alert severity="error" sx={{ mt: 1 }}>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        color="error"
+                        checked={purgeAcknowledged}
+                        onChange={(e) => setPurgeAcknowledged(e.target.checked)}
+                      />
+                    }
+                    label="Entiendo que la galería del cliente dejará de funcionar y los archivos no se pueden recuperar."
+                  />
+                </Alert>
+              )}
+            </Stack>
+          )}
         </DialogContent>
         <DialogActions>
-          <Button color="inherit" onClick={() => setConfirmDelete(false)}>
+          <Button color="inherit" onClick={closeDelete} disabled={isPending}>
             Cancelar
           </Button>
-          <Button color="error" variant="contained" disabled={deleteText !== event.slug || isPending} onClick={removeEvent}>
-            Eliminar
+          <Button color="error" variant="contained" disabled={!deleteReady || isPending} onClick={removeEvent}>
+            {isPending ? "Eliminando..." : "Eliminar"}
           </Button>
         </DialogActions>
       </Dialog>

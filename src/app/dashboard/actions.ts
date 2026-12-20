@@ -69,6 +69,8 @@ export interface EventInput {
   extensionMonths?: 0 | 6 | 12;
   pin?: string | null;
   legacy?: boolean;
+  clientName?: string | null;
+  clientEmail?: string | null;
 }
 
 export async function createEventAction(input: EventInput): Promise<ActionResult<AdminEvent>> {
@@ -101,9 +103,19 @@ export async function updateEventAction(
   }
 }
 
-export async function deleteEventAction(id: string): Promise<ActionResult> {
+export interface DeleteEventInput {
+  /** Must equal the event slug, typed by the user. */
+  confirmSlug: string;
+  /** Legacy galleries only, sysadmin only: also delete the R2 folder. */
+  purgeLegacyStorage?: boolean;
+}
+
+export async function deleteEventAction(id: string, input: DeleteEventInput): Promise<ActionResult> {
   try {
-    await adminFetch(`/api/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
+    await adminFetch(`/api/events/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      body: JSON.stringify(input),
+    });
   } catch (error) {
     return failure(error);
   }

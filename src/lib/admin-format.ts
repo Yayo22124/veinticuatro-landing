@@ -1,4 +1,4 @@
-import type { EventStatus, UserRole } from "@/lib/admin-api";
+import type { EventLifecycle, EventStatus, UserRole } from "@/lib/admin-api";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   sysadmin: "Sysadmin",
@@ -17,6 +17,22 @@ export const STATUS_COLORS: Record<EventStatus, "default" | "success" | "warning
   active: "success",
   expired: "error",
   archived: "warning",
+};
+
+export const LIFECYCLE_LABELS: Record<EventLifecycle, string> = {
+  draft: "Borrador",
+  archived: "Archivado",
+  active: "Activo",
+  expiring: "Por vencer",
+  expired_pending_delete: "Vencido - borrar",
+};
+
+export const LIFECYCLE_COLORS: Record<EventLifecycle, "default" | "success" | "warning" | "error"> = {
+  draft: "default",
+  archived: "default",
+  active: "success",
+  expiring: "warning",
+  expired_pending_delete: "error",
 };
 
 export const EXTENSION_LABELS: Record<0 | 6 | 12, string> = {

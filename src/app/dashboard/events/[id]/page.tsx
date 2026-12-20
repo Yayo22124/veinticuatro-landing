@@ -9,6 +9,7 @@ import {
   type AdminEvent,
   adminFetch,
   getAdminToken,
+  getCurrentUser,
 } from "@/lib/admin-api";
 
 export const metadata: Metadata = {
@@ -35,9 +36,10 @@ export default async function AdminEventPage({ params }: { params: Promise<{ id:
     );
   }
 
+  const user = await getCurrentUser();
   return (
     <AdminShell>
-      <EventDetail event={data.event} assets={data.assets} />
+      <EventDetail event={data.event} assets={data.assets} role={user.role} />
     </AdminShell>
   );
 }

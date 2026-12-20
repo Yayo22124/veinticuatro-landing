@@ -1,6 +1,7 @@
 "use client";
 
 import AddIcon from "@mui/icons-material/Add";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -18,13 +19,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import type { AdminEvent } from "@/lib/admin-api";
-import {
-  daysUntil,
-  formatDate,
-  formatStorage,
-  STATUS_COLORS,
-  STATUS_LABELS,
-} from "@/lib/admin-format";
+import { formatDate, formatStorage, LIFECYCLE_COLORS, LIFECYCLE_LABELS } from "@/lib/admin-format";
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
@@ -50,10 +45,12 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
     }),
     { bytes: 0, views: 0, downloads: 0 },
   );
+  const expiring = events.filter((e) => e.lifecycle === "expiring").length;
+  const pendingDelete = events.filter((e) => e.lifecycle === "expired_pending_delete").length;
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center" }}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <Typography variant="h4" component="h1">
           Eventos
         </Typography>
@@ -69,11 +66,25 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
         <SummaryCard label="Descargas" value={totals.downloads.toLocaleString("es-MX")} />
       </Stack>
 
+      {pendingDelete > 0 && (
+        <Alert severity="error">
+          {pendingDelete === 1 ? "1 evento venció" : `${pendingDelete} eventos vencieron`} y{" "}
+          {pendingDelete === 1 ? "espera" : "esperan"} borrado manual. Ábrelo para eliminarlo o extender su
+          vigencia.
+        </Alert>
+      )}
+      {expiring > 0 && (
+        <Alert severity="warning">
+          {expiring === 1 ? "1 evento vence" : `${expiring} eventos vencen`} en los próximos 7 días.
+        </Alert>
+      )}
+
       <TableContainer component={Paper} elevation={0}>
         <Table size="small" aria-label="Eventos">
           <TableHead>
             <TableRow>
               <TableCell>Evento</TableCell>
+              <TableCell>Cliente</TableCell>
               <TableCell>Estado</TableCell>
               <TableCell sx={{ minWidth: 160 }}>Consumo R2</TableCell>
               <TableCell align="right">Visitas</TableCell>
@@ -84,7 +95,7 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
           <TableBody>
             {events.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6}>
+                <TableCell colSpan={7}>
                   <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
                     Aún no hay eventos. Crea uno o registra una galería existente (p. ej. xv-aime).
                   </Typography>
@@ -93,7 +104,7 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
             )}
             {events.map((event) => {
               const usage = Math.min(100, (event.totalBytes / event.quotaBytes) * 100);
-              const days = daysUntil(event.expiresAt);
+              const days = event.daysLeft;
               return (
                 <TableRow key={event.id} hover>
                   <TableCell>
@@ -108,11 +119,17 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
                     </Typography>
                   </TableCell>
                   <TableCell>
+                    <Typography variant="body2">{event.clientName ?? "—"}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {event.clientEmail ?? "sin correo"}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
                     <Chip
                       size="small"
-                      label={STATUS_LABELS[event.effectiveStatus]}
-                      color={STATUS_COLORS[event.effectiveStatus]}
-                      variant="outlined"
+                      label={LIFECYCLE_LABELS[event.lifecycle]}
+                      color={LIFECYCLE_COLORS[event.lifecycle]}
+                      variant={event.lifecycle === "expired_pending_delete" ? "filled" : "outlined"}
                     />
                   </TableCell>
                   <TableCell>
@@ -135,9 +152,9 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
                     <Typography variant="body2">{formatDate(event.expiresAt)}</Typography>
                     <Typography
                       variant="caption"
-                      color={days <= 14 ? "error" : "text.secondary"}
+                      color={days <= 7 ? "error" : "text.secondary"}
                     >
-                      {days > 0 ? `en ${days} días` : "expirado"}
+                      {days > 1 ? `en ${days} días` : days === 1 ? "mañana" : "vencido"}
                     </Typography>
                   </TableCell>
                 </TableRow>
