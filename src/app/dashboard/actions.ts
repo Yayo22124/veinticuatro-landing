@@ -259,3 +259,38 @@ export async function revokeInvitationAction(id: string): Promise<ActionResult> 
     return failure(error);
   }
 }
+
+// ------------------------------------------------------------- invitation
+
+export type AcceptInviteState = { ok: boolean; error?: string };
+
+export async function acceptInviteAction(
+  _prev: AcceptInviteState,
+  formData: FormData,
+): Promise<AcceptInviteState> {
+  const token = formData.get("token");
+  const name = formData.get("name");
+  const password = formData.get("password");
+  const confirm = formData.get("confirm");
+  if (typeof token !== "string" || !token) return { ok: false, error: "invalid_or_expired_invitation" };
+  if (typeof name !== "string" || !name.trim()) return { ok: false, error: "invalid_name" };
+  if (typeof password !== "string" || password.length < 10) return { ok: false, error: "weak_password" };
+  if (password !== confirm) return { ok: false, error: "password_mismatch" };
+
+  let res: Response;
+  try {
+    res = await publicApiFetch("/api/auth/accept-invite", {
+      method: "POST",
+      body: JSON.stringify({ token, name: name.trim(), password }),
+    });
+  } catch {
+    return { ok: false, error: "api_unreachable" };
+  }
+
+  const body = (await res.json().catch(() => ({}))) as { token?: string; expiresAt?: string; error?: string };
+  if (!res.ok || !body.token || !body.expiresAt) {
+    return { ok: false, error: body.error ?? "api_error" };
+  }
+  await setAdminToken(body.token, body.expiresAt);
+  redirect("/dashboard");
+}
