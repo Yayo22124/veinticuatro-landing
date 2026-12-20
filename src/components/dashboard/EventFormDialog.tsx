@@ -13,7 +13,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { createEventAction, type EventInput, updateEventAction } from "@/app/admin/actions";
+import { createEventAction, type EventInput, updateEventAction } from "@/app/dashboard/actions";
 import type { AdminEvent, EventStatus } from "@/lib/admin-api";
 import { EXTENSION_LABELS, STATUS_LABELS } from "@/lib/admin-format";
 
@@ -84,7 +84,7 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
       }
       onClose();
       if (!editing) {
-        router.push(`/admin/events/${result.data.id}`);
+        router.push(`/dashboard/events/${result.data.id}`);
       } else {
         router.refresh();
       }

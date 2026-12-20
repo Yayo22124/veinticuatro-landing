@@ -1,8 +1,8 @@
 import Alert from "@mui/material/Alert";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { EventDetail } from "@/components/admin/EventDetail";
+import { AdminShell } from "@/components/dashboard/AdminShell";
+import { EventDetail } from "@/components/dashboard/EventDetail";
 import {
   AdminApiError,
   type AdminAsset,
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function AdminEventPage({ params }: { params: Promise<{ id: string }> }) {
   if (!(await getAdminToken())) {
-    redirect("/admin/login");
+    redirect("/dashboard/login");
   }
   const { id } = await params;
 

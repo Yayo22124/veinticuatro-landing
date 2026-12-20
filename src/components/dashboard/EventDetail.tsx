@@ -31,9 +31,9 @@ import {
   deleteEventAction,
   reconcileEventAction,
   type ReconcileReport,
-} from "@/app/admin/actions";
-import { BatchUploader } from "@/components/admin/BatchUploader";
-import { EventFormDialog } from "@/components/admin/EventFormDialog";
+} from "@/app/dashboard/actions";
+import { BatchUploader } from "@/components/dashboard/BatchUploader";
+import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import type { AdminAsset, AdminEvent } from "@/lib/admin-api";
 import {
   daysUntil,
@@ -111,7 +111,7 @@ export function EventDetail({ event, assets }: { event: AdminEvent; assets: Admi
   return (
     <Stack spacing={3}>
       <div>
-        <Button component={Link} href="/admin" startIcon={<ArrowBackIcon />} size="small" color="inherit">
+        <Button component={Link} href="/dashboard" startIcon={<ArrowBackIcon />} size="small" color="inherit">
           Eventos
         </Button>
         <Stack direction="row" sx={{ mt: 1, gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>

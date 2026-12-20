@@ -16,7 +16,7 @@ import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useState } from "react";
-import { EventFormDialog } from "@/components/admin/EventFormDialog";
+import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import type { AdminEvent } from "@/lib/admin-api";
 import {
   daysUntil,
@@ -97,7 +97,7 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
               return (
                 <TableRow key={event.id} hover>
                   <TableCell>
-                    <Link href={`/admin/events/${event.id}`} style={{ color: "inherit" }}>
+                    <Link href={`/dashboard/events/${event.id}`} style={{ color: "inherit" }}>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {event.title}
                       </Typography>

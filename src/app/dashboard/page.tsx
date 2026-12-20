@@ -1,8 +1,8 @@
 import Alert from "@mui/material/Alert";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { EventsDashboard } from "@/components/admin/EventsDashboard";
+import { AdminShell } from "@/components/dashboard/AdminShell";
+import { EventsDashboard } from "@/components/dashboard/EventsDashboard";
 import { AdminApiError, adminFetch, type AdminEvent, getAdminToken } from "@/lib/admin-api";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   if (!(await getAdminToken())) {
-    redirect("/admin/login");
+    redirect("/dashboard/login");
   }
 
   let events: AdminEvent[] = [];

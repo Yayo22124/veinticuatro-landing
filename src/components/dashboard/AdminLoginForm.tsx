@@ -10,7 +10,7 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useActionState } from "react";
-import { loginAction, type LoginState } from "@/app/admin/actions";
+import { loginAction, type LoginState } from "@/app/dashboard/actions";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 const ERRORS: Record<string, string> = {

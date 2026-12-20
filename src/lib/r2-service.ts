@@ -99,7 +99,7 @@ function classifyRelativePath(
     return extension === ".zip" ? "zip" : null;
   }
 
-  // v2 layout (events created from /admin):
+  // v2 layout (events created from /dashboard):
   //   events/{id}/webp/*       → web previews (WebP generated in the browser)
   //   events/{id}/originals/*  → full-res photos, videos and ZIP packages
   if (layout === "v2") {

@@ -5,7 +5,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { logoutAction } from "@/app/admin/actions";
+import { logoutAction } from "@/app/dashboard/actions";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       >
         <Container maxWidth="lg">
           <Stack direction="row" sx={{ py: 1.5, alignItems: "center", justifyContent: "space-between" }}>
-            <Link href="/admin" style={{ color: "inherit", textDecoration: "none" }}>
+            <Link href="/dashboard" style={{ color: "inherit", textDecoration: "none" }}>
               <Typography variant="caption" color="text.secondary" sx={BRAND_OVERLINE_SX}>
                 veinticuatro studio
               </Typography>

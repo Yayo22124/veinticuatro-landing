@@ -50,12 +50,12 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
 
   const { token, expiresAt } = (await res.json()) as { token: string; expiresAt: string };
   await setAdminToken(token, expiresAt);
-  redirect("/admin");
+  redirect("/dashboard");
 }
 
 export async function logoutAction(): Promise<void> {
   await clearAdminToken();
-  redirect("/admin/login");
+  redirect("/dashboard/login");
 }
 
 // ----------------------------------------------------------------- events
@@ -76,7 +76,7 @@ export async function createEventAction(input: EventInput): Promise<ActionResult
       method: "POST",
       body: JSON.stringify(input),
     });
-    revalidatePath("/admin");
+    revalidatePath("/dashboard");
     return { ok: true, data: event };
   } catch (error) {
     return failure(error);
@@ -92,8 +92,8 @@ export async function updateEventAction(
       `/api/admin/events/${encodeURIComponent(id)}`,
       { method: "PATCH", body: JSON.stringify(input) },
     );
-    revalidatePath("/admin");
-    revalidatePath(`/admin/events/${id}`);
+    revalidatePath("/dashboard");
+    revalidatePath(`/dashboard/events/${id}`);
     return { ok: true, data: event };
   } catch (error) {
     return failure(error);
@@ -106,8 +106,8 @@ export async function deleteEventAction(id: string): Promise<ActionResult> {
   } catch (error) {
     return failure(error);
   }
-  revalidatePath("/admin");
-  redirect("/admin");
+  revalidatePath("/dashboard");
+  redirect("/dashboard");
 }
 
 export interface ReconcileReport {
@@ -131,8 +131,8 @@ export async function reconcileEventAction(
       { method: "POST" },
     );
     if (apply) {
-      revalidatePath("/admin");
-      revalidatePath(`/admin/events/${id}`);
+      revalidatePath("/dashboard");
+      revalidatePath(`/dashboard/events/${id}`);
     }
     return { ok: true, data: report };
   } catch (error) {
@@ -195,8 +195,8 @@ export async function confirmAssetsAction(
       method: "POST",
       body: JSON.stringify({ eventId, items }),
     });
-    revalidatePath(`/admin/events/${eventId}`);
-    revalidatePath("/admin");
+    revalidatePath(`/dashboard/events/${eventId}`);
+    revalidatePath("/dashboard");
     return { ok: true, data: result };
   } catch (error) {
     return failure(error);
@@ -206,8 +206,8 @@ export async function confirmAssetsAction(
 export async function deleteAssetAction(eventId: string, assetId: string): Promise<ActionResult> {
   try {
     await adminFetch(`/api/admin/assets/${encodeURIComponent(assetId)}`, { method: "DELETE" });
-    revalidatePath(`/admin/events/${eventId}`);
-    revalidatePath("/admin");
+    revalidatePath(`/dashboard/events/${eventId}`);
+    revalidatePath("/dashboard");
     return { ok: true };
   } catch (error) {
     return failure(error);

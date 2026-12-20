@@ -15,7 +15,7 @@ import {
   type ConfirmItem,
   requestUploadUrlsAction,
   type UploadFileSpec,
-} from "@/app/admin/actions";
+} from "@/app/dashboard/actions";
 import { formatStorage } from "@/lib/admin-format";
 import { canGeneratePreview, generateWebpPreview, type WebpPreview } from "@/lib/webp-preview";
 

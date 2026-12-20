@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getApiBaseUrl } from "@/lib/api";
 
 export const ADMIN_COOKIE = "v24_admin";
-const ADMIN_COOKIE_PATH = "/admin";
+const ADMIN_COOKIE_PATH = "/dashboard";
 
 export type EventStatus = "draft" | "active" | "expired" | "archived";
 
@@ -91,12 +91,12 @@ export async function publicApiFetch(path: string, init: RequestInit = {}): Prom
 
 /**
  * Authenticated call to the Worker with the admin JWT from the httpOnly
- * cookie. Redirects to /admin/login when the session is missing or expired.
+ * cookie. Redirects to /dashboard/login when the session is missing or expired.
  */
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getAdminToken();
   if (!token) {
-    redirect("/admin/login");
+    redirect("/dashboard/login");
   }
 
   const res = await publicApiFetch(path, {
@@ -105,7 +105,7 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
   });
 
   if (res.status === 401) {
-    redirect("/admin/login");
+    redirect("/dashboard/login");
   }
 
   const body = (await res.json().catch(() => ({}))) as { error?: string };

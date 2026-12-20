@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { AdminLoginForm } from "@/components/dashboard/AdminLoginForm";
 import { getAdminToken, isAdminApiConfigured } from "@/lib/admin-api";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function AdminLoginPage() {
   if (await getAdminToken()) {
-    redirect("/admin");
+    redirect("/dashboard");
   }
   return <AdminLoginForm apiConfigured={isAdminApiConfigured()} />;
 }
