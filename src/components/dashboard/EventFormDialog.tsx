@@ -24,6 +24,7 @@ const ERRORS: Record<string, string> = {
   invalid_pin: "El PIN debe tener exactamente 4 dígitos.",
   invalid_event_date: "Fecha inválida.",
   invalid_client_email: "Correo del cliente inválido.",
+  legacy_slug_locked: "El slug de una galería legacy no se puede cambiar.",
 };
 
 function slugify(value: string): string {
@@ -46,6 +47,8 @@ interface EventFormDialogProps {
 export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) {
   const router = useRouter();
   const editing = Boolean(event);
+  // v2 files live under events/{id}/, so their slug can change; legacy folders are named after it.
+  const slugLocked = editing && event?.layout === "legacy";
   const [title, setTitle] = useState(event?.title ?? "");
   const [slug, setSlug] = useState(event?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(editing);
@@ -76,7 +79,7 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
       clientName: clientName.trim() || null,
       clientEmail: clientEmail.trim() || null,
       ...(pin ? { pin } : {}),
-      ...(editing ? {} : { slug, legacy }),
+      ...(editing ? (slug !== event!.slug ? { slug } : {}) : { slug, legacy }),
     };
 
     startTransition(async () => {
@@ -117,8 +120,16 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               label="Slug (URL /gallery/…)"
               value={slug}
               required
-              disabled={editing}
-              helperText={editing ? "El slug no se puede cambiar (rompería el enlace del cliente)." : `/gallery/${slug || "…"}`}
+              disabled={slugLocked}
+              color={editing && slug !== event!.slug ? "warning" : undefined}
+              focused={editing && slug !== event!.slug ? true : undefined}
+              helperText={
+                slugLocked
+                  ? "Galería legacy: el slug es el nombre de su carpeta en R2 y no se puede cambiar."
+                  : editing && slug !== event!.slug
+                    ? `Nuevo enlace: /gallery/${slug || "…"}. El enlace anterior (/gallery/${event!.slug}) dejará de funcionar; envía el nuevo al cliente.`
+                    : `/gallery/${slug || "…"}`
+              }
               onChange={(e) => {
                 setSlugTouched(true);
                 setSlug(slugify(e.target.value));
