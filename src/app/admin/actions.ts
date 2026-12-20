@@ -1,0 +1,215 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  AdminApiError,
+  adminFetch,
+  type AdminAsset,
+  type AdminEvent,
+  clearAdminToken,
+  publicApiFetch,
+  setAdminToken,
+} from "@/lib/admin-api";
+
+export type ActionResult<T = undefined> =
+  | ({ ok: true } & (T extends undefined ? object : { data: T }))
+  | { ok: false; error: string };
+
+function failure(error: unknown): { ok: false; error: string } {
+  if (error instanceof AdminApiError) {
+    return { ok: false, error: error.code };
+  }
+  // Let Next.js redirects (session expired) propagate.
+  throw error;
+}
+
+// ---------------------------------------------------------------- session
+
+export type LoginState = { ok: boolean; error?: string };
+
+export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const password = formData.get("password");
+  if (typeof password !== "string" || password.length === 0) {
+    return { ok: false, error: "missing_password" };
+  }
+
+  let res: Response;
+  try {
+    res = await publicApiFetch("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    });
+  } catch {
+    return { ok: false, error: "api_unreachable" };
+  }
+
+  if (!res.ok) {
+    return { ok: false, error: res.status === 401 ? "invalid_credentials" : "api_error" };
+  }
+
+  const { token, expiresAt } = (await res.json()) as { token: string; expiresAt: string };
+  await setAdminToken(token, expiresAt);
+  redirect("/admin");
+}
+
+export async function logoutAction(): Promise<void> {
+  await clearAdminToken();
+  redirect("/admin/login");
+}
+
+// ----------------------------------------------------------------- events
+
+export interface EventInput {
+  title?: string;
+  slug?: string;
+  eventDate?: string | null;
+  status?: AdminEvent["status"];
+  extensionMonths?: 0 | 6 | 12;
+  pin?: string | null;
+  legacy?: boolean;
+}
+
+export async function createEventAction(input: EventInput): Promise<ActionResult<AdminEvent>> {
+  try {
+    const { event } = await adminFetch<{ event: AdminEvent }>("/api/admin/events", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    revalidatePath("/admin");
+    return { ok: true, data: event };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function updateEventAction(
+  id: string,
+  input: EventInput,
+): Promise<ActionResult<AdminEvent>> {
+  try {
+    const { event } = await adminFetch<{ event: AdminEvent }>(
+      `/api/admin/events/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify(input) },
+    );
+    revalidatePath("/admin");
+    revalidatePath(`/admin/events/${id}`);
+    return { ok: true, data: event };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteEventAction(id: string): Promise<ActionResult> {
+  try {
+    await adminFetch(`/api/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/admin");
+  redirect("/admin");
+}
+
+export interface ReconcileReport {
+  applied: boolean;
+  d1TotalBytes: number;
+  r2TotalBytes: number;
+  r2ObjectCount: number;
+  d1AssetCount: number;
+  missingInD1: number;
+  missingInR2: string[];
+  imported: number;
+}
+
+export async function reconcileEventAction(
+  id: string,
+  apply: boolean,
+): Promise<ActionResult<ReconcileReport>> {
+  try {
+    const report = await adminFetch<ReconcileReport>(
+      `/api/admin/events/${encodeURIComponent(id)}/reconcile${apply ? "?apply=1" : ""}`,
+      { method: "POST" },
+    );
+    if (apply) {
+      revalidatePath("/admin");
+      revalidatePath(`/admin/events/${id}`);
+    }
+    return { ok: true, data: report };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// ---------------------------------------------------------------- uploads
+
+export interface UploadFileSpec {
+  name: string;
+  size: number;
+  contentType: string;
+  previewSize: number | null;
+}
+
+export interface UploadTarget {
+  name: string;
+  kind: AdminAsset["kind"];
+  originalKey: string;
+  originalUrl: string;
+  previewKey: string | null;
+  previewUrl: string | null;
+}
+
+export async function requestUploadUrlsAction(
+  eventId: string,
+  files: UploadFileSpec[],
+): Promise<ActionResult<UploadTarget[]>> {
+  try {
+    const { uploads } = await adminFetch<{ uploads: UploadTarget[] }>("/api/upload-url", {
+      method: "POST",
+      body: JSON.stringify({ eventId, files }),
+    });
+    return { ok: true, data: uploads };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export interface ConfirmItem {
+  originalKey: string;
+  previewKey: string | null;
+  width?: number;
+  height?: number;
+}
+
+export interface ConfirmResult {
+  confirmed: AdminAsset[];
+  failed: { originalKey: string; error: string }[];
+  addedBytes: number;
+}
+
+export async function confirmAssetsAction(
+  eventId: string,
+  items: ConfirmItem[],
+): Promise<ActionResult<ConfirmResult>> {
+  try {
+    const result = await adminFetch<ConfirmResult>("/api/assets/confirm", {
+      method: "POST",
+      body: JSON.stringify({ eventId, items }),
+    });
+    revalidatePath(`/admin/events/${eventId}`);
+    revalidatePath("/admin");
+    return { ok: true, data: result };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteAssetAction(eventId: string, assetId: string): Promise<ActionResult> {
+  try {
+    await adminFetch(`/api/admin/assets/${encodeURIComponent(assetId)}`, { method: "DELETE" });
+    revalidatePath(`/admin/events/${eventId}`);
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}

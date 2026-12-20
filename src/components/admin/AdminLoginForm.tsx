@@ -1,0 +1,80 @@
+"use client";
+
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
+import { useActionState } from "react";
+import { loginAction, type LoginState } from "@/app/admin/actions";
+import { BRAND_OVERLINE_SX } from "@/theme/styles";
+
+const ERRORS: Record<string, string> = {
+  missing_password: "Escribe la contraseña.",
+  invalid_credentials: "Contraseña incorrecta.",
+  api_unreachable: "No se pudo contactar la API. Revisa NEXT_PUBLIC_API_URL.",
+  api_error: "La API respondió con un error. Intenta de nuevo.",
+};
+
+export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
+  const [state, formAction, isPending] = useActionState<LoginState, FormData>(loginAction, {
+    ok: false,
+  });
+
+  return (
+    <Box
+      sx={{
+        minHeight: "100dvh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        px: 2,
+      }}
+    >
+      <Paper elevation={0} sx={{ p: { xs: 4, sm: 5 }, width: "100%", maxWidth: 400 }}>
+        <Stack component="form" action={formAction} spacing={3}>
+          <Box sx={{ textAlign: "center" }}>
+            <LockOutlinedIcon color="action" />
+            <Typography variant="caption" color="text.secondary" sx={{ ...BRAND_OVERLINE_SX, mt: 1 }}>
+              veinticuatro studio
+            </Typography>
+            <Typography variant="h5" component="h1" sx={{ mt: 0.5 }}>
+              Panel de administración
+            </Typography>
+          </Box>
+
+          {!apiConfigured && (
+            <Alert severity="warning">
+              Falta configurar <code>NEXT_PUBLIC_API_URL</code> en este despliegue.
+            </Alert>
+          )}
+          {state.error && <Alert severity="error">{ERRORS[state.error] ?? "Error inesperado."}</Alert>}
+
+          <TextField
+            name="password"
+            type="password"
+            label="Contraseña"
+            autoComplete="current-password"
+            autoFocus
+            required
+            fullWidth
+            disabled={!apiConfigured || isPending}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            disabled={!apiConfigured || isPending}
+            startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
+          >
+            {isPending ? "Verificando..." : "Entrar"}
+          </Button>
+        </Stack>
+      </Paper>
+    </Box>
+  );
+}
