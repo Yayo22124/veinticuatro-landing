@@ -4,6 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { getServerEnv } from "@/lib/env";
+import { resolveGallery, verifyApiGalleryPin } from "@/lib/gallery-source";
 import { pinSchema, slugSchema } from "@/lib/validation";
 
 const SESSION_COOKIE_PREFIX = "v24_session_";
@@ -17,19 +18,12 @@ const getJwtSecret = () => new TextEncoder().encode(getServerEnv().AUTH_SECRET);
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
 /** Returns the validated slug when it belongs to a configured gallery. */
-function resolveGallerySlug(slug: string): string | null {
-  const parsed = slugSchema.safeParse(slug);
-  return parsed.success && Object.hasOwn(getServerEnv().GALLERY_PINS, parsed.data)
-    ? parsed.data
-    : null;
-}
-
-export function galleryExists(slug: string): boolean {
-  return resolveGallerySlug(slug) !== null;
+async function resolveGallerySlug(slug: string): Promise<string | null> {
+  return (await resolveGallery(slug))?.slug ?? null;
 }
 
 export async function isGalleryAuthenticated(slug: string): Promise<boolean> {
-  const validSlug = resolveGallerySlug(slug);
+  const validSlug = await resolveGallerySlug(slug);
   if (!validSlug) {
     return false;
   }
@@ -56,16 +50,21 @@ export async function verifyGalleryPinAndSetSession(
 ): Promise<boolean> {
   await sleep(PIN_VERIFY_DELAY_MS);
 
-  const validSlug = resolveGallerySlug(slug);
+  const source = await resolveGallery(slug);
+  const validSlug = source?.slug ?? null;
   const parsedPin = pinSchema.safeParse(rawPin);
-  const expectedPin = validSlug ? getServerEnv().GALLERY_PINS[validSlug] : undefined;
 
-  if (
-    !validSlug ||
-    !expectedPin ||
-    !parsedPin.success ||
-    !timingSafeEqual(sha256(parsedPin.data), sha256(expectedPin))
-  ) {
+  if (!source || !validSlug || !parsedPin.success) {
+    return false;
+  }
+
+  if (source.origin === "env") {
+    // Galleries in GALLERY_PINS (e.g. xv-aime): unchanged behaviour.
+    const expectedPin = getServerEnv().GALLERY_PINS[validSlug];
+    if (!expectedPin || !timingSafeEqual(sha256(parsedPin.data), sha256(expectedPin))) {
+      return false;
+    }
+  } else if (!(await verifyApiGalleryPin(validSlug, parsedPin.data))) {
     return false;
   }
 

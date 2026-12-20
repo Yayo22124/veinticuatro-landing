@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getServerEnv } from "@/lib/env";
+import type { GalleryLayout, GallerySource } from "@/lib/gallery-source";
 import { getR2Client } from "@/lib/r2";
 import { GALLERY_COVERS } from "@/lib/studio";
 import { r2KeySchema, slugSchema } from "@/lib/validation";
@@ -65,7 +66,7 @@ export interface GalleryContents {
 }
 
 /**
- * Bucket layout per gallery:
+ * Bucket layout per gallery ("legacy", e.g. xv-aime):
  *   {slug}/thumbnails/*  → web previews (images)
  *   {slug}/originals/*   → full-res files, matched to thumbnails by base name
  *   {slug}/videos/*      → videos
@@ -81,7 +82,10 @@ interface ObjectEntry {
   sizeBytes: number;
 }
 
-function classifyRelativePath(relativePath: string): EntryKind | null {
+function classifyRelativePath(
+  relativePath: string,
+  layout: GalleryLayout = "legacy",
+): EntryKind | null {
   const segments = relativePath.split("/");
   const fileName = segments.at(-1);
   if (!fileName || fileName.startsWith(".")) {
@@ -93,6 +97,22 @@ function classifyRelativePath(relativePath: string): EntryKind | null {
   // Root-level file: only ZIP packages are relevant.
   if (segments.length === 1) {
     return extension === ".zip" ? "zip" : null;
+  }
+
+  // v2 layout (events created from /admin):
+  //   events/{id}/webp/*       → web previews (WebP generated in the browser)
+  //   events/{id}/originals/*  → full-res photos, videos and ZIP packages
+  if (layout === "v2") {
+    switch (segments[0]) {
+      case "webp":
+        return IMAGE_EXTENSIONS.has(extension) ? "thumbnail" : null;
+      case "originals":
+        if (VIDEO_EXTENSIONS.has(extension)) return "video";
+        if (extension === ".zip") return "zip";
+        return "original";
+      default:
+        return null;
+    }
   }
 
   switch (segments[0]) {
@@ -107,12 +127,16 @@ function classifyRelativePath(relativePath: string): EntryKind | null {
   }
 }
 
-function toEntry(object: _Object, rootPrefix: string): ObjectEntry | null {
+function toEntry(
+  object: _Object,
+  rootPrefix: string,
+  layout: GalleryLayout,
+): ObjectEntry | null {
   if (!object.Key?.startsWith(rootPrefix)) {
     return null;
   }
 
-  const kind = classifyRelativePath(object.Key.slice(rootPrefix.length));
+  const kind = classifyRelativePath(object.Key.slice(rootPrefix.length), layout);
   if (!kind) {
     return null;
   }
@@ -175,31 +199,34 @@ function pickCover(
   );
 }
 
-export function isAllowedDownloadKey(slug: string, key: string): boolean {
-  const parsedSlug = slugSchema.safeParse(slug);
+export function isAllowedDownloadKey(source: GallerySource, key: string): boolean {
+  const parsedSlug = slugSchema.safeParse(source.slug);
   const parsedKey = r2KeySchema.safeParse(key);
   if (!parsedSlug.success || !parsedKey.success) {
     return false;
   }
 
-  const rootPrefix = `${parsedSlug.data}/`;
-  if (!parsedKey.data.startsWith(rootPrefix)) {
+  const rootPrefix = source.prefix;
+  if (!rootPrefix.endsWith("/") || !parsedKey.data.startsWith(rootPrefix)) {
     return false;
   }
 
-  const kind = classifyRelativePath(parsedKey.data.slice(rootPrefix.length));
+  const kind = classifyRelativePath(
+    parsedKey.data.slice(rootPrefix.length),
+    source.layout,
+  );
   return kind === "original" || kind === "video" || kind === "zip";
 }
 
 export async function getGalleryContents(
-  slug: string,
+  source: GallerySource,
   activeTab: GalleryTab = "photos",
 ): Promise<GalleryContents> {
-  const validSlug = slugSchema.parse(slug);
-  const rootPrefix = `${validSlug}/`;
+  const validSlug = slugSchema.parse(source.slug);
+  const rootPrefix = source.prefix;
 
   const entries = (await listAllObjects(rootPrefix))
-    .map((object) => toEntry(object, rootPrefix))
+    .map((object) => toEntry(object, rootPrefix, source.layout))
     .filter((entry): entry is ObjectEntry => entry !== null)
     .sort((a, b) => fileNameCollator.compare(a.fileName, b.fileName));
 
@@ -268,10 +295,10 @@ export async function getGalleryContents(
 }
 
 export async function createDownloadPresignedUrl(
-  slug: string,
+  source: GallerySource,
   key: string,
 ): Promise<{ url: string; fileName: string }> {
-  if (!isAllowedDownloadKey(slug, key)) {
+  if (!isAllowedDownloadKey(source, key)) {
     throw new Error("Download key is not permitted for this gallery");
   }
 

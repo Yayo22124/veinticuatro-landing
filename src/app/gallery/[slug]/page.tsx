@@ -7,8 +7,9 @@ import { StudioFooter } from "@/components/StudioFooter";
 import { GalleryHero } from "@/components/gallery/GalleryHero";
 import { GalleryView } from "@/components/gallery/GalleryView";
 import { esMessages } from "@/i18n/messages/es";
-import { galleryExists, isGalleryAuthenticated } from "@/lib/auth";
+import { isGalleryAuthenticated } from "@/lib/auth";
 import { formatGalleryTitle } from "@/lib/format";
+import { resolveGallery } from "@/lib/gallery-source";
 import { getGalleryContents, type GalleryTab } from "@/lib/r2-service";
 import { slugSchema } from "@/lib/validation";
 
@@ -99,7 +100,8 @@ export default async function GalleryPage({
 }: GalleryPageProps) {
   const [{ slug }, { tab }] = await Promise.all([params, searchParams]);
 
-  if (!galleryExists(slug)) {
+  const source = await resolveGallery(slug);
+  if (!source) {
     notFound();
   }
 
@@ -110,7 +112,7 @@ export default async function GalleryPage({
   }
 
   const activeTab: GalleryTab = tab === "videos" ? "videos" : "photos";
-  const contents = await getGalleryContents(slug, activeTab);
+  const contents = await getGalleryContents(source, activeTab);
 
   return (
     <Box
