@@ -20,6 +20,8 @@ export const enMessages: Messages = {
   "auth.submitting": "Verifying...",
   "auth.invalidPin": "The entered PIN is incorrect.",
   "auth.unexpectedError": "Unable to verify access. Please try again.",
+  "auth.botCheckFailed": "We couldn't confirm you're not a robot. Reload the page and try again.",
+  "auth.botChecking": "Verifying secure connection...",
   "gallery.collectionLabel": "Private collection",
   "gallery.viewGallery": "View gallery",
   "gallery.photosCount": "{count} photos",

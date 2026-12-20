@@ -18,6 +18,8 @@ export const esMessages = {
   "auth.submitting": "Verificando...",
   "auth.invalidPin": "El PIN ingresado es incorrecto.",
   "auth.unexpectedError": "No se pudo verificar el acceso. Intenta de nuevo.",
+  "auth.botCheckFailed": "No pudimos confirmar que no eres un robot. Recarga la página e intenta de nuevo.",
+  "auth.botChecking": "Verificando conexión segura...",
   "gallery.collectionLabel": "Colección privada",
   "gallery.viewGallery": "Ver galería",
   "gallery.photosCount": "{count} fotografías",

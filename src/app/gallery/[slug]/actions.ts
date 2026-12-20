@@ -12,10 +12,11 @@ import {
   createDownloadPresignedUrl,
   isAllowedDownloadKey,
 } from "@/lib/r2-service";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 export type VerifyPinActionState =
   | { ok: true }
-  | { ok: false; errorCode?: "invalid_pin" | "unexpected" };
+  | { ok: false; errorCode?: "invalid_pin" | "bot_check_failed" | "unexpected" };
 
 export type DownloadUrlActionResult =
   | { ok: true; url: string; fileName: string }
@@ -30,6 +31,11 @@ export async function verifyGalleryPinAction(
   const pin = formData.get("pin");
 
   try {
+    // Blocks automated PIN guessing before touching the PIN at all.
+    if (!(await verifyTurnstile(formData, "gallery_pin"))) {
+      return { ok: false, errorCode: "bot_check_failed" };
+    }
+
     const verified = await verifyGalleryPinAndSetSession(
       slug,
       typeof pin === "string" ? pin : "",

@@ -23,6 +23,7 @@ import {
   type VerifyPinActionState,
 } from "@/app/gallery/[slug]/actions";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { isTurnstileConfigured, TurnstileWidget } from "@/components/TurnstileWidget";
 import { formatGalleryTitle } from "@/lib/format";
 import { PIN_LENGTH } from "@/lib/validation";
 import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
@@ -38,6 +39,8 @@ export function GalleryPinGate({ slug }: { slug: string }) {
     verifyGalleryPinAction.bind(null, slug),
     INITIAL_STATE,
   );
+  // Without Turnstile configured the form works exactly as before.
+  const [botReady, setBotReady] = useState(() => !isTurnstileConfigured());
   // Hides the server error once the user edits the PIN, until the next submit.
   const [dismissedState, setDismissedState] = useState<VerifyPinActionState>();
 
@@ -241,23 +244,27 @@ export function GalleryPinGate({ slug }: { slug: string }) {
                   id:
                     serverErrorCode === "invalid_pin"
                       ? "auth.invalidPin"
-                      : "auth.unexpectedError",
+                      : serverErrorCode === "bot_check_failed"
+                        ? "auth.botCheckFailed"
+                        : "auth.unexpectedError",
                 })}
               </Alert>
             )}
+
+            <TurnstileWidget action="gallery_pin" resetKey={state} onReadyChange={setBotReady} />
 
             <Button
               type="submit"
               variant="contained"
               size="large"
-              disabled={isPending}
+              disabled={isPending || !botReady}
               startIcon={
                 isPending ? <CircularProgress size={16} color="inherit" /> : undefined
               }
               fullWidth
             >
               {intl.formatMessage({
-                id: isPending ? "auth.submitting" : "auth.submit",
+                id: isPending ? "auth.submitting" : botReady ? "auth.submit" : "auth.botChecking",
               })}
             </Button>
           </Box>
