@@ -28,6 +28,7 @@ import { GalleryTabs } from "@/components/gallery/GalleryTabs";
 import { GalleryVideosSection } from "@/components/gallery/GalleryVideosSection";
 import { formatBytes, formatGalleryTitle } from "@/lib/format";
 import type { GalleryContents } from "@/lib/r2-service";
+import { OUTLINED_ICON_BUTTON_SX } from "@/theme/styles";
 
 interface GalleryViewProps {
   contents: GalleryContents;
@@ -37,16 +38,6 @@ interface SnackbarState {
   open: boolean;
   severity: "info" | "success" | "error";
   message: string;
-}
-
-function triggerBrowserDownload(url: string, fileName: string): void {
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.rel = "noopener noreferrer";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
 }
 
 export function GalleryView({ contents }: GalleryViewProps) {
@@ -63,17 +54,24 @@ export function GalleryView({ contents }: GalleryViewProps) {
     message: "",
   });
 
+  const notify = useCallback(
+    (
+      severity: SnackbarState["severity"],
+      id: string,
+      values?: Record<string, string>,
+    ) => {
+      setSnackbar({ open: true, severity, message: intl.formatMessage({ id }, values) });
+    },
+    [intl],
+  );
+
   const handleCloseSnackbar = useCallback(() => {
     setSnackbar((prev) => ({ ...prev, open: false }));
   }, []);
 
   const handleCopiedLink = useCallback(() => {
-    setSnackbar({
-      open: true,
-      severity: "success",
-      message: intl.formatMessage({ id: "gallery.shareCopied" }),
-    });
-  }, [intl]);
+    notify("success", "gallery.shareCopied");
+  }, [notify]);
 
   const handleDownload = useCallback(
     async (key: string) => {
@@ -82,53 +80,34 @@ export function GalleryView({ contents }: GalleryViewProps) {
       }
 
       setDownloadingKey(key);
-      setSnackbar({
-        open: true,
-        severity: "info",
-        message: intl.formatMessage({ id: "gallery.preparingDownload" }),
-      });
+      notify("info", "gallery.preparingDownload");
 
       try {
         const result = await requestDownloadUrlAction(contents.slug, key);
 
         if (!result.ok) {
-          setSnackbar({
-            open: true,
-            severity: "error",
-            message: intl.formatMessage({
-              id:
-                result.errorCode === "unauthorized"
-                  ? "gallery.downloadUnauthorized"
-                  : "gallery.downloadError",
-            }),
-          });
-
-          if (result.errorCode === "unauthorized") {
+          const unauthorized = result.errorCode === "unauthorized";
+          notify(
+            "error",
+            unauthorized ? "gallery.downloadUnauthorized" : "gallery.downloadError",
+          );
+          if (unauthorized) {
             router.refresh();
           }
           return;
         }
 
-        triggerBrowserDownload(result.url, result.fileName);
-        setSnackbar({
-          open: true,
-          severity: "success",
-          message: intl.formatMessage(
-            { id: "gallery.downloadStarted" },
-            { fileName: result.fileName },
-          ),
-        });
+        // The presigned URL responds with `Content-Disposition: attachment`,
+        // so navigating to it starts a download without leaving the page.
+        window.location.assign(result.url);
+        notify("success", "gallery.downloadStarted", { fileName: result.fileName });
       } catch {
-        setSnackbar({
-          open: true,
-          severity: "error",
-          message: intl.formatMessage({ id: "gallery.downloadError" }),
-        });
+        notify("error", "gallery.downloadError");
       } finally {
         setDownloadingKey(null);
       }
     },
-    [contents.slug, downloadingKey, intl, router],
+    [contents.slug, downloadingKey, notify, router],
   );
 
   const handleLogout = useCallback(async () => {
@@ -260,11 +239,7 @@ export function GalleryView({ contents }: GalleryViewProps) {
                     disabled={isLoggingOut}
                     onClick={handleLogout}
                     aria-label={intl.formatMessage({ id: "gallery.logout" })}
-                    sx={{
-                      border: "1px solid",
-                      borderColor: "divider",
-                      borderRadius: 1,
-                    }}
+                    sx={OUTLINED_ICON_BUTTON_SX}
                   >
                     <LockOutlinedIcon fontSize="small" />
                   </IconButton>

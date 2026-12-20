@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import { useIntl } from "react-intl";
 import { formatBytes } from "@/lib/format";
 import type { GalleryPhoto } from "@/lib/r2-service";
+import { OVERLAY_ICON_BUTTON_SX } from "@/theme/styles";
 
 interface GalleryLightboxProps {
   photos: GalleryPhoto[];
@@ -34,47 +35,53 @@ export function GalleryLightbox({
   onDownload,
 }: GalleryLightboxProps) {
   const intl = useIntl();
-  const isOpen = selectedIndex !== null && photos[selectedIndex] !== undefined;
-  const currentPhoto =
-    selectedIndex !== null ? (photos[selectedIndex] ?? null) : null;
+  const currentPhoto = selectedIndex === null ? undefined : photos[selectedIndex];
+  const index = selectedIndex ?? 0;
+  const hasPrevious = index > 0;
+  const hasNext = index < photos.length - 1;
 
+  // Escape is already handled by <Dialog onClose>.
   useEffect(() => {
-    if (selectedIndex === null || photos.length === 0) {
+    if (!currentPhoto) {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-        return;
-      }
-
-      if (event.key === "ArrowLeft" && selectedIndex > 0) {
-        onSelectIndex(selectedIndex - 1);
-        return;
-      }
-
-      if (event.key === "ArrowRight" && selectedIndex < photos.length - 1) {
-        onSelectIndex(selectedIndex + 1);
+      if (event.key === "ArrowLeft" && hasPrevious) {
+        onSelectIndex(index - 1);
+      } else if (event.key === "ArrowRight" && hasNext) {
+        onSelectIndex(index + 1);
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose, onSelectIndex, photos.length, selectedIndex]);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [currentPhoto, hasNext, hasPrevious, index, onSelectIndex]);
 
-  const hasPrevious = selectedIndex !== null && selectedIndex > 0;
-  const hasNext =
-    selectedIndex !== null && selectedIndex < photos.length - 1;
   const originalKey = currentPhoto?.originalKey ?? null;
-  const isDownloading =
-    originalKey !== null && downloadingKey === originalKey;
+  const isDownloading = originalKey !== null && downloadingKey === originalKey;
+
+  const navButton = (direction: "previous" | "next") => {
+    const isPrevious = direction === "previous";
+    return (
+      <IconButton
+        disabled={isPrevious ? !hasPrevious : !hasNext}
+        onClick={() => onSelectIndex(index + (isPrevious ? -1 : 1))}
+        aria-label={intl.formatMessage({ id: `gallery.${direction}Photo` })}
+        sx={{
+          ...OVERLAY_ICON_BUTTON_SX,
+          position: "absolute",
+          [isPrevious ? "left" : "right"]: { xs: 8, sm: 20 },
+        }}
+      >
+        {isPrevious ? <ChevronLeftRoundedIcon /> : <ChevronRightRoundedIcon />}
+      </IconButton>
+    );
+  };
 
   return (
     <Dialog
-      open={isOpen}
+      open={currentPhoto !== undefined}
       onClose={onClose}
       fullScreen
       slotProps={{
@@ -84,12 +91,11 @@ export function GalleryLightbox({
             color: "#F5F5F5",
             border: "none",
             borderRadius: 0,
-            backgroundImage: "none",
           },
         },
       }}
     >
-      {currentPhoto && selectedIndex !== null && (
+      {currentPhoto && (
         <Box
           sx={{
             height: "100dvh",
@@ -120,7 +126,7 @@ export function GalleryLightbox({
               >
                 {intl.formatMessage(
                   { id: "gallery.photoCounter" },
-                  { current: selectedIndex + 1, total: photos.length },
+                  { current: index + 1, total: photos.length },
                 )}
               </Typography>
               <Typography
@@ -149,9 +155,7 @@ export function GalleryLightbox({
                   sx={{
                     backgroundColor: "#F5F5F5",
                     color: "#121212",
-                    "&:hover": {
-                      backgroundColor: "#E5E5E5",
-                    },
+                    "&:hover": { backgroundColor: "#E5E5E5" },
                   }}
                 >
                   {intl.formatMessage({ id: "gallery.downloadOriginal" })}
@@ -170,9 +174,7 @@ export function GalleryLightbox({
 
               <IconButton
                 onClick={onClose}
-                aria-label={intl.formatMessage({
-                  id: "gallery.closeLightbox",
-                })}
+                aria-label={intl.formatMessage({ id: "gallery.closeLightbox" })}
                 sx={{ color: "#F5F5F5" }}
               >
                 <CloseRoundedIcon />
@@ -191,31 +193,7 @@ export function GalleryLightbox({
               minHeight: 0,
             }}
           >
-            <IconButton
-              disabled={!hasPrevious}
-              onClick={() => {
-                if (hasPrevious) {
-                  onSelectIndex(selectedIndex - 1);
-                }
-              }}
-              aria-label={intl.formatMessage({ id: "gallery.previousPhoto" })}
-              sx={{
-                position: "absolute",
-                left: { xs: 8, sm: 20 },
-                color: "#F5F5F5",
-                backgroundColor: "rgba(255, 255, 255, 0.08)",
-                "&:hover": {
-                  backgroundColor: "rgba(255, 255, 255, 0.16)",
-                },
-                "&.Mui-disabled": {
-                  opacity: 0.2,
-                  color: "#F5F5F5",
-                },
-              }}
-            >
-              <ChevronLeftRoundedIcon />
-            </IconButton>
-
+            {navButton("previous")}
             <Box
               component="img"
               src={currentPhoto.thumbnailUrl}
@@ -228,31 +206,7 @@ export function GalleryLightbox({
                 userSelect: "none",
               }}
             />
-
-            <IconButton
-              disabled={!hasNext}
-              onClick={() => {
-                if (hasNext) {
-                  onSelectIndex(selectedIndex + 1);
-                }
-              }}
-              aria-label={intl.formatMessage({ id: "gallery.nextPhoto" })}
-              sx={{
-                position: "absolute",
-                right: { xs: 8, sm: 20 },
-                color: "#F5F5F5",
-                backgroundColor: "rgba(255, 255, 255, 0.08)",
-                "&:hover": {
-                  backgroundColor: "rgba(255, 255, 255, 0.16)",
-                },
-                "&.Mui-disabled": {
-                  opacity: 0.2,
-                  color: "#F5F5F5",
-                },
-              }}
-            >
-              <ChevronRightRoundedIcon />
-            </IconButton>
+            {navButton("next")}
           </Box>
         </Box>
       )}

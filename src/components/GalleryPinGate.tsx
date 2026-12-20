@@ -10,168 +10,95 @@ import FormHelperText from "@mui/material/FormHelperText";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useFormik } from "formik";
-import { useRouter } from "next/navigation";
 import {
+  useActionState,
   useRef,
   useState,
-  type ClipboardEvent,
+  type FormEvent,
   type KeyboardEvent,
 } from "react";
 import { useIntl } from "react-intl";
-import { submitGalleryPinAction } from "@/app/gallery/[slug]/actions";
+import {
+  verifyGalleryPinAction,
+  type VerifyPinActionState,
+} from "@/app/gallery/[slug]/actions";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { formatGalleryTitle } from "@/lib/format";
-import { pinFormSchema } from "@/lib/validation";
+import { PIN_LENGTH } from "@/lib/validation";
+import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
 
-interface GalleryPinGateProps {
-  slug: string;
-}
+const INITIAL_STATE: VerifyPinActionState = { ok: false };
 
-const OTP_LENGTH = 4;
-
-export function GalleryPinGate({ slug }: GalleryPinGateProps) {
+export function GalleryPinGate({ slug }: { slug: string }) {
   const intl = useIntl();
-  const router = useRouter();
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const [serverError, setServerError] = useState<string | null>(null);
-
-  const formik = useFormik({
-    initialValues: { pin: "" },
-    validate: (values) => {
-      const parsed = pinFormSchema.safeParse(values);
-      if (parsed.success) {
-        return {};
-      }
-      return {
-        pin: intl.formatMessage({ id: "auth.pinIncomplete" }),
-      };
-    },
-    onSubmit: async (values, helpers) => {
-      setServerError(null);
-      try {
-        const result = await submitGalleryPinAction(slug, values.pin);
-        if (!result.ok) {
-          setServerError(
-            intl.formatMessage({
-              id:
-                result.errorCode === "invalid_pin"
-                  ? "auth.invalidPin"
-                  : "auth.unexpectedError",
-            }),
-          );
-          helpers.setSubmitting(false);
-          return;
-        }
-        router.refresh();
-      } catch {
-        setServerError(intl.formatMessage({ id: "auth.unexpectedError" }));
-        helpers.setSubmitting(false);
-      }
-    },
-  });
-
-  const digits = Array.from({ length: OTP_LENGTH }, (_, index) =>
-    formik.values.pin.charAt(index),
+  const [pin, setPin] = useState("");
+  const [showIncomplete, setShowIncomplete] = useState(false);
+  const [state, formAction, isPending] = useActionState(
+    verifyGalleryPinAction.bind(null, slug),
+    INITIAL_STATE,
   );
+  // Hides the server error once the user edits the PIN, until the next submit.
+  const [dismissedState, setDismissedState] = useState<VerifyPinActionState>();
 
-  const updatePinDigits = (nextDigits: string[], focusIndex?: number) => {
-    const sanitized = nextDigits.join("").replace(/\D/g, "").slice(0, OTP_LENGTH);
-    setServerError(null);
-    void formik.setFieldValue("pin", sanitized, true);
-    void formik.setFieldTouched("pin", true, false);
+  const digits = Array.from({ length: PIN_LENGTH }, (_, i) => pin.charAt(i));
+  const isIncomplete = showIncomplete && pin.length < PIN_LENGTH;
+  const serverErrorCode =
+    !state.ok && state !== dismissedState ? state.errorCode : undefined;
 
+  const focusInput = (index: number) => inputRefs.current[index]?.focus();
+
+  const updateDigits = (nextDigits: string[], focusIndex?: number) => {
+    setPin(nextDigits.join("").replace(/\D/g, "").slice(0, PIN_LENGTH));
+    setDismissedState(state);
     if (focusIndex !== undefined) {
-      const target = inputRefs.current[focusIndex];
-      target?.focus();
+      focusInput(focusIndex);
     }
   };
 
-  const handleDigitChange = (index: number, rawValue: string) => {
-    const cleaned = rawValue.replace(/\D/g, "");
-    if (!cleaned) {
-      const nextDigits = [...digits];
-      nextDigits[index] = "";
-      updatePinDigits(nextDigits);
-      return;
-    }
-
-    if (cleaned.length > 1) {
-      const nextDigits = [...digits];
-      for (let offset = 0; offset < cleaned.length; offset += 1) {
-        const targetIndex = index + offset;
-        if (targetIndex < OTP_LENGTH) {
-          nextDigits[targetIndex] = cleaned.charAt(offset);
-        }
-      }
-      const nextFocus = Math.min(index + cleaned.length, OTP_LENGTH - 1);
-      updatePinDigits(nextDigits, nextFocus);
-      return;
-    }
-
+  /** Writes typed or pasted digits starting at `index`. */
+  const writeDigits = (index: number, rawValue: string) => {
+    const incoming = rawValue.replace(/\D/g, "").slice(0, PIN_LENGTH - index);
     const nextDigits = [...digits];
-    nextDigits[index] = cleaned;
-    const nextFocus = index < OTP_LENGTH - 1 ? index + 1 : index;
-    updatePinDigits(nextDigits, nextFocus);
+
+    if (!incoming) {
+      nextDigits[index] = "";
+      updateDigits(nextDigits);
+      return;
+    }
+
+    nextDigits.splice(index, incoming.length, ...incoming);
+    updateDigits(nextDigits, Math.min(index + incoming.length, PIN_LENGTH - 1));
   };
 
   const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Backspace") {
-      if (digits[index]) {
+      const target = digits[index] ? index : index - 1;
+      if (target >= 0) {
         event.preventDefault();
         const nextDigits = [...digits];
-        nextDigits[index] = "";
-        updatePinDigits(nextDigits);
-        return;
+        nextDigits[target] = "";
+        updateDigits(nextDigits, target);
       }
-
-      if (index > 0) {
-        event.preventDefault();
-        const nextDigits = [...digits];
-        nextDigits[index - 1] = "";
-        updatePinDigits(nextDigits, index - 1);
-      }
-      return;
-    }
-
-    if (event.key === "ArrowLeft" && index > 0) {
+    } else if (event.key === "ArrowLeft" && index > 0) {
       event.preventDefault();
-      inputRefs.current[index - 1]?.focus();
-      return;
-    }
-
-    if (event.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      focusInput(index - 1);
+    } else if (event.key === "ArrowRight" && index < PIN_LENGTH - 1) {
       event.preventDefault();
-      inputRefs.current[index + 1]?.focus();
+      focusInput(index + 1);
     }
   };
 
-  const handlePaste = (
-    index: number,
-    event: ClipboardEvent<HTMLInputElement>,
-  ) => {
-    const pasted = event.clipboardData.getData("text").replace(/\D/g, "");
-    if (!pasted) {
-      return;
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (pin.length < PIN_LENGTH) {
+      event.preventDefault();
+      setShowIncomplete(true);
     }
-
-    event.preventDefault();
-    const startIndex = index === 0 ? 0 : index;
-    const nextDigits = [...digits];
-
-    for (let offset = 0; offset < pasted.length; offset += 1) {
-      const targetIndex = startIndex + offset;
-      if (targetIndex < OTP_LENGTH) {
-        nextDigits[targetIndex] = pasted.charAt(offset);
-      }
-    }
-
-    const nextFocus = Math.min(startIndex + pasted.length - 1, OTP_LENGTH - 1);
-    updatePinDigits(nextDigits, Math.max(0, nextFocus));
   };
 
-  const validationError =
-    formik.touched.pin && formik.errors.pin ? formik.errors.pin : null;
+  const helperText = isIncomplete
+    ? intl.formatMessage({ id: "auth.pinIncomplete" })
+    : intl.formatMessage({ id: "auth.pinHelper" });
 
   return (
     <Box
@@ -187,7 +114,7 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
         py: 6,
       }}
     >
-      <Box sx={{ position: "absolute", top: 24, right: 24 }}>
+      <Box sx={TOP_RIGHT_CONTROL_SX}>
         <LanguageSwitcher />
       </Box>
 
@@ -222,7 +149,7 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
           <Typography
             variant="overline"
             color="text.secondary"
-            sx={{ letterSpacing: "0.24em", display: "block", mb: 0.75 }}
+            sx={[BRAND_OVERLINE_SX, { mb: 0.75 }]}
           >
             {intl.formatMessage({ id: "home.brand" })}
           </Typography>
@@ -236,9 +163,12 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
           <Box
             component="form"
             noValidate
-            onSubmit={formik.handleSubmit}
+            action={formAction}
+            onSubmit={handleSubmit}
             sx={{ display: "flex", flexDirection: "column", gap: 2.25 }}
           >
+            <input type="hidden" name="pin" value={pin} />
+
             <Box>
               <Typography
                 variant="caption"
@@ -248,11 +178,7 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
                 {intl.formatMessage({ id: "auth.pinLabel" })}
               </Typography>
 
-              <Stack
-                direction="row"
-                spacing={1.5}
-                sx={{ justifyContent: "space-between" }}
-              >
+              <Stack direction="row" spacing={1.5}>
                 {digits.map((digit, index) => (
                   <Box
                     key={index}
@@ -263,22 +189,23 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
                     type="password"
                     inputMode="numeric"
                     autoComplete={index === 0 ? "one-time-code" : "off"}
-                    maxLength={OTP_LENGTH}
+                    maxLength={PIN_LENGTH}
                     value={digit}
-                    disabled={formik.isSubmitting}
+                    disabled={isPending}
                     aria-label={intl.formatMessage(
                       { id: "auth.otpDigitLabel" },
                       { index: index + 1 },
                     )}
                     onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                      handleDigitChange(index, event.target.value)
+                      writeDigits(index, event.target.value)
                     }
                     onKeyDown={(event: KeyboardEvent<HTMLInputElement>) =>
                       handleKeyDown(index, event)
                     }
-                    onPaste={(event: ClipboardEvent<HTMLInputElement>) =>
-                      handlePaste(index, event)
-                    }
+                    onPaste={(event: React.ClipboardEvent<HTMLInputElement>) => {
+                      event.preventDefault();
+                      writeDigits(index, event.clipboardData.getData("text"));
+                    }}
                     sx={{
                       width: "100%",
                       height: 56,
@@ -289,47 +216,49 @@ export function GalleryPinGate({ slug }: GalleryPinGateProps) {
                       color: "text.primary",
                       backgroundColor: "background.default",
                       border: "1px solid",
-                      borderColor: validationError ? "error.main" : "divider",
+                      borderColor: isIncomplete ? "error.main" : "divider",
                       borderRadius: 1,
                       outline: "none",
-                      transition:
-                        "border-color 160ms ease, box-shadow 160ms ease",
+                      transition: "border-color 160ms ease, box-shadow 160ms ease",
                       "&:focus": {
-                        borderColor: validationError
-                          ? "error.main"
-                          : "primary.main",
+                        borderColor: isIncomplete ? "error.main" : "primary.main",
                         boxShadow: "0 0 0 1px currentColor",
                       },
-                      "&:disabled": {
-                        opacity: 0.6,
-                      },
+                      "&:disabled": { opacity: 0.6 },
                     }}
                   />
                 ))}
               </Stack>
 
-              <FormHelperText error={Boolean(validationError)} sx={{ mt: 1 }}>
-                {validationError ?? intl.formatMessage({ id: "auth.pinHelper" })}
+              <FormHelperText error={isIncomplete} sx={{ mt: 1 }}>
+                {helperText}
               </FormHelperText>
             </Box>
 
-            {serverError && <Alert severity="error">{serverError}</Alert>}
+            {serverErrorCode && (
+              <Alert severity="error">
+                {intl.formatMessage({
+                  id:
+                    serverErrorCode === "invalid_pin"
+                      ? "auth.invalidPin"
+                      : "auth.unexpectedError",
+                })}
+              </Alert>
+            )}
 
             <Button
               type="submit"
               variant="contained"
               size="large"
-              disabled={formik.isSubmitting}
+              disabled={isPending}
               startIcon={
-                formik.isSubmitting ? (
-                  <CircularProgress size={16} color="inherit" />
-                ) : undefined
+                isPending ? <CircularProgress size={16} color="inherit" /> : undefined
               }
               fullWidth
             >
-              {formik.isSubmitting
-                ? intl.formatMessage({ id: "auth.submitting" })
-                : intl.formatMessage({ id: "auth.submit" })}
+              {intl.formatMessage({
+                id: isPending ? "auth.submitting" : "auth.submit",
+              })}
             </Button>
           </Box>
         </Paper>

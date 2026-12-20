@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { getServerEnv } from "@/lib/env";
@@ -9,86 +10,44 @@ const SESSION_COOKIE_PREFIX = "v24_session_";
 const SESSION_TTL_SECONDS = 60 * 60 * 4;
 const PIN_VERIFY_DELAY_MS = 500;
 
-function getSessionCookieName(slug: string): string {
-  return `${SESSION_COOKIE_PREFIX}${slug}`;
-}
+const getSessionCookieName = (slug: string) => `${SESSION_COOKIE_PREFIX}${slug}`;
 
-function getJwtSecret(): Uint8Array {
-  const env = getServerEnv();
-  return new TextEncoder().encode(env.AUTH_SECRET);
-}
+const getJwtSecret = () => new TextEncoder().encode(getServerEnv().AUTH_SECRET);
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
+const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
-function verifyPinConstantTime(inputPin: string, expectedPin: string): boolean {
-  const inputDigest = createHash("sha256").update(inputPin, "utf8").digest();
-  const expectedDigest = createHash("sha256")
-    .update(expectedPin, "utf8")
-    .digest();
-
-  return timingSafeEqual(inputDigest, expectedDigest);
+/** Returns the validated slug when it belongs to a configured gallery. */
+function resolveGallerySlug(slug: string): string | null {
+  const parsed = slugSchema.safeParse(slug);
+  return parsed.success && Object.hasOwn(getServerEnv().GALLERY_PINS, parsed.data)
+    ? parsed.data
+    : null;
 }
 
 export function galleryExists(slug: string): boolean {
-  const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) {
+  return resolveGallerySlug(slug) !== null;
+}
+
+export async function isGalleryAuthenticated(slug: string): Promise<boolean> {
+  const validSlug = resolveGallerySlug(slug);
+  if (!validSlug) {
     return false;
   }
 
-  const env = getServerEnv();
-  return Object.hasOwn(env.GALLERY_PINS, parsedSlug.data);
-}
-
-export async function createGallerySessionToken(slug: string): Promise<string> {
-  const parsedSlug = slugSchema.parse(slug);
-
-  return new SignJWT({ slug: parsedSlug })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(parsedSlug)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
-    .sign(getJwtSecret());
-}
-
-export async function verifyGallerySessionToken(
-  token: string,
-  expectedSlug: string,
-): Promise<boolean> {
-  const parsedSlug = slugSchema.safeParse(expectedSlug);
-  if (!parsedSlug.success || !token) {
+  const token = (await cookies()).get(getSessionCookieName(validSlug))?.value;
+  if (!token) {
     return false;
   }
 
   try {
     const { payload } = await jwtVerify(token, getJwtSecret(), {
       algorithms: ["HS256"],
+      subject: validSlug,
     });
-
-    return (
-      payload.slug === parsedSlug.data && payload.sub === parsedSlug.data
-    );
+    return payload.sub === validSlug;
   } catch {
     return false;
   }
-}
-
-export async function isGalleryAuthenticated(slug: string): Promise<boolean> {
-  if (!galleryExists(slug)) {
-    return false;
-  }
-
-  const cookieStore = await cookies();
-  const token = cookieStore.get(getSessionCookieName(slug))?.value;
-
-  if (!token) {
-    return false;
-  }
-
-  return verifyGallerySessionToken(token, slug);
 }
 
 export async function verifyGalleryPinAndSetSession(
@@ -97,29 +56,27 @@ export async function verifyGalleryPinAndSetSession(
 ): Promise<boolean> {
   await sleep(PIN_VERIFY_DELAY_MS);
 
-  const parsedSlug = slugSchema.safeParse(slug);
+  const validSlug = resolveGallerySlug(slug);
   const parsedPin = pinSchema.safeParse(rawPin);
+  const expectedPin = validSlug ? getServerEnv().GALLERY_PINS[validSlug] : undefined;
 
-  if (!parsedSlug.success || !parsedPin.success) {
+  if (
+    !validSlug ||
+    !expectedPin ||
+    !parsedPin.success ||
+    !timingSafeEqual(sha256(parsedPin.data), sha256(expectedPin))
+  ) {
     return false;
   }
 
-  const env = getServerEnv();
-  const validSlug = parsedSlug.data;
+  const token = await new SignJWT()
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(validSlug)
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
+    .sign(getJwtSecret());
 
-  if (!Object.hasOwn(env.GALLERY_PINS, validSlug)) {
-    return false;
-  }
-
-  const expectedPin = env.GALLERY_PINS[validSlug];
-  if (!expectedPin || !verifyPinConstantTime(parsedPin.data, expectedPin)) {
-    return false;
-  }
-
-  const token = await createGallerySessionToken(validSlug);
-  const cookieStore = await cookies();
-
-  cookieStore.set(getSessionCookieName(validSlug), token, {
+  (await cookies()).set(getSessionCookieName(validSlug), token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -131,11 +88,8 @@ export async function verifyGalleryPinAndSetSession(
 }
 
 export async function clearGallerySession(slug: string): Promise<void> {
-  const parsedSlug = slugSchema.safeParse(slug);
-  if (!parsedSlug.success) {
-    return;
+  const parsed = slugSchema.safeParse(slug);
+  if (parsed.success) {
+    (await cookies()).delete(getSessionCookieName(parsed.data));
   }
-
-  const cookieStore = await cookies();
-  cookieStore.delete(getSessionCookieName(parsedSlug.data));
 }
