@@ -51,6 +51,15 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export interface AdminInvitation {
+  id: string;
+  email: string;
+  role: "admin";
+  expiresAt: string;
+  usedAt: string | null;
+  createdAt: string;
+}
+
 export interface AdminAsset {
   id: string;
   kind: "photo" | "video" | "zip" | "file";

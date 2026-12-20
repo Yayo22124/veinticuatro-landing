@@ -7,6 +7,7 @@ import {
   adminFetch,
   type AdminAsset,
   type AdminEvent,
+  type AdminInvitation,
   clearAdminToken,
   publicApiFetch,
   setAdminToken,
@@ -221,6 +222,38 @@ export async function deleteAssetAction(eventId: string, assetId: string): Promi
     await adminFetch(`/api/admin/assets/${encodeURIComponent(assetId)}`, { method: "DELETE" });
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath("/dashboard");
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// ------------------------------------------------------------------ users
+
+export interface InviteResult {
+  invitation: AdminInvitation;
+  emailSent: boolean;
+  emailMode: "brevo" | "console" | null;
+  emailError: string | null;
+}
+
+export async function inviteUserAction(email: string): Promise<ActionResult<InviteResult>> {
+  try {
+    const result = await adminFetch<InviteResult>("/api/users/invite", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    revalidatePath("/dashboard/users");
+    return { ok: true, data: result };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function revokeInvitationAction(id: string): Promise<ActionResult> {
+  try {
+    await adminFetch(`/api/users/invitations/${encodeURIComponent(id)}`, { method: "DELETE" });
+    revalidatePath("/dashboard/users");
     return { ok: true };
   } catch (error) {
     return failure(error);
