@@ -13,6 +13,8 @@ export interface GallerySource {
   layout: GalleryLayout;
   /** Where the PIN lives: env (GALLERY_PINS) or the Worker (D1). */
   origin: "env" | "api";
+  /** Cover preview keys chosen in the dashboard (API galleries only). */
+  coverKeys?: { landscape: string | null; portrait: string | null };
 }
 
 interface InternalEventResponse {
@@ -21,6 +23,7 @@ interface InternalEventResponse {
   storagePrefix: string;
   layout: GalleryLayout;
   hasPin: boolean;
+  covers?: { landscapeKey: string | null; portraitKey: string | null };
 }
 
 /**
@@ -59,7 +62,16 @@ export const resolveGallery = cache(async (slug: string): Promise<GallerySource 
     ) {
       return null;
     }
-    return { slug: validSlug, prefix: event.storagePrefix, layout: event.layout, origin: "api" };
+    return {
+      slug: validSlug,
+      prefix: event.storagePrefix,
+      layout: event.layout,
+      origin: "api",
+      coverKeys: {
+        landscape: event.covers?.landscapeKey ?? null,
+        portrait: event.covers?.portraitKey ?? null,
+      },
+    };
   } catch {
     return null;
   }

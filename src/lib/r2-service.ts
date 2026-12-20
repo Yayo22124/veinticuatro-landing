@@ -238,9 +238,15 @@ export async function getGalleryContents(
     byKind("original").map((entry) => [entry.baseName.toLowerCase(), entry]),
   );
 
+  // Covers chosen in the dashboard win; otherwise the static config
+  // (xv-aime) or the first photo, exactly as before.
+  const chosen = (key: string | null | undefined) =>
+    key ? thumbnails.find((entry) => entry.key === key) : undefined;
   const coverConfig = GALLERY_COVERS[validSlug];
-  const mobileCover = pickCover(thumbnails, coverConfig?.mobileFileName);
-  const desktopCover = pickCover(thumbnails, coverConfig?.desktopFileName);
+  const mobileCover =
+    chosen(source.coverKeys?.portrait) ?? pickCover(thumbnails, coverConfig?.mobileFileName);
+  const desktopCover =
+    chosen(source.coverKeys?.landscape) ?? pickCover(thumbnails, coverConfig?.desktopFileName);
 
   // Presigning is a local HMAC computation (no network), so it is cheap to
   // sign every URL independently.
