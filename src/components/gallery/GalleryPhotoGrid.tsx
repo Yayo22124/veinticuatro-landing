@@ -211,20 +211,16 @@ export function GalleryPhotoGrid({
   const isXl = useMediaQuery(theme.breakpoints.up("xl"));
   const isMd = useMediaQuery(theme.breakpoints.up("md"));
   const isSm = useMediaQuery(theme.breakpoints.up("sm"));
-
   const columnCount = isXl ? 5 : isMd ? 4 : isSm ? 3 : 2;
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const isFetchingRef = useRef(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH_SIZE);
 
   const effectiveVisibleCount = Math.min(visibleCount, photos.length);
   const hasMore = effectiveVisibleCount < photos.length;
 
-  useEffect(() => {
-    isFetchingRef.current = false;
-  }, [effectiveVisibleCount]);
-
+  // One observer per batch: it disconnects after firing and the effect
+  // re-subscribes once the new batch has rendered.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!hasMore || !sentinel) {
@@ -232,38 +228,28 @@ export function GalleryPhotoGrid({
     }
 
     const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry?.isIntersecting || isFetchingRef.current) {
-          return;
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          observer.disconnect();
+          setVisibleCount((prev) => prev + LOAD_MORE_BATCH_SIZE);
         }
-
-        isFetchingRef.current = true;
-        setVisibleCount((prev) =>
-          Math.min(prev + LOAD_MORE_BATCH_SIZE, photos.length),
-        );
       },
       { rootMargin: "150px 0px" },
     );
 
     observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, effectiveVisibleCount]);
 
-    return () => {
-      observer.disconnect();
-    };
-  }, [hasMore, photos.length, effectiveVisibleCount]);
-
+  // Round-robin distribution keeps left-to-right reading order in the masonry.
   const columns = useMemo(() => {
-    const cols: Array<Array<{ photo: GalleryPhoto; originalIndex: number }>> =
-      Array.from({ length: columnCount }, () => []);
-
-    const slice = photos.slice(0, effectiveVisibleCount);
-    slice.forEach((photo, idx) => {
-      cols[idx % columnCount]?.push({ photo, originalIndex: idx });
-    });
-
+    const cols = Array.from({ length: columnCount }, () => [] as number[]);
+    for (let index = 0; index < effectiveVisibleCount; index += 1) {
+      cols[index % columnCount]?.push(index);
+    }
     return cols;
-  }, [photos, effectiveVisibleCount, columnCount]);
+  }, [effectiveVisibleCount, columnCount]);
+
   if (photos.length === 0) {
     return null;
   }
@@ -288,19 +274,24 @@ export function GalleryPhotoGrid({
               gap: "8px",
             }}
           >
-            {col.map(({ photo, originalIndex }) => (
-              <PhotoTile
-                key={photo.id}
-                photo={photo}
-                index={originalIndex}
-                isDownloading={
-                  photo.originalKey !== null &&
-                  downloadingKey === photo.originalKey
-                }
-                onOpen={onOpenPhoto}
-                onDownload={onDownloadPhoto}
-              />
-            ))}
+            {col.map((index) => {
+              const photo = photos[index];
+              return (
+                photo && (
+                  <PhotoTile
+                    key={photo.id}
+                    photo={photo}
+                    index={index}
+                    isDownloading={
+                      photo.originalKey !== null &&
+                      downloadingKey === photo.originalKey
+                    }
+                    onOpen={onOpenPhoto}
+                    onDownload={onDownloadPhoto}
+                  />
+                )
+              );
+            })}
           </Box>
         ))}
       </Box>

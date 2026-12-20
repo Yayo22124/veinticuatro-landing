@@ -12,6 +12,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
 import { useState, useSyncExternalStore, type MouseEvent } from "react";
 import { useIntl } from "react-intl";
+import { OUTLINED_ICON_BUTTON_SX } from "@/theme/styles";
 
 interface GalleryShareMenuProps {
   title: string;
@@ -49,14 +50,16 @@ export function GalleryShareMenu({ title, onCopied }: GalleryShareMenuProps) {
     setAnchorEl(null);
   };
 
+  const getShareText = () =>
+    intl.formatMessage({ id: "gallery.shareMessage" }, { title });
+
   const handleShareWhatsApp = () => {
-    const shareUrl = window.location.href;
-    const message = intl.formatMessage(
-      { id: "gallery.shareMessage" },
-      { title },
+    const text = `${getShareText()} ${window.location.href}`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
     );
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${message} ${shareUrl}`)}`;
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     handleClose();
   };
 
@@ -67,19 +70,10 @@ export function GalleryShareMenu({ title, onCopied }: GalleryShareMenuProps) {
   };
 
   const handleNativeShare = async () => {
-    const shareUrl = window.location.href;
-    const text = intl.formatMessage(
-      { id: "gallery.shareMessage" },
-      { title },
-    );
     try {
-      await navigator.share({
-        title,
-        text,
-        url: shareUrl,
-      });
+      await navigator.share({ title, text: getShareText(), url: window.location.href });
     } catch {
-      return;
+      // User cancelled the share sheet.
     } finally {
       handleClose();
     }
@@ -95,11 +89,7 @@ export function GalleryShareMenu({ title, onCopied }: GalleryShareMenuProps) {
           aria-controls={open ? "gallery-share-menu" : undefined}
           aria-haspopup="true"
           aria-expanded={open ? "true" : undefined}
-          sx={{
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 1,
-          }}
+          sx={OUTLINED_ICON_BUTTON_SX}
         >
           <ShareOutlinedIcon fontSize="small" />
         </IconButton>

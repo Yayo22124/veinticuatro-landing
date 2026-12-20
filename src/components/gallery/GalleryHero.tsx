@@ -10,6 +10,28 @@ interface GalleryHeroProps {
   covers: GalleryCoverUrls;
 }
 
+const CAPTION_SX = { letterSpacing: "0.24em", textTransform: "uppercase" } as const;
+
+const CTA_SX = {
+  borderRadius: 0,
+  px: 3,
+  py: 1.15,
+  fontSize: "0.75rem",
+  letterSpacing: "0.18em",
+  textTransform: "uppercase",
+} as const;
+
+const coverImageSx = (animation: string, keyframes: object) => ({
+  width: "100%",
+  height: "100%",
+  objectFit: "cover",
+  objectPosition: "center",
+  display: "block",
+  animation,
+  ...keyframes,
+  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+});
+
 export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
   if (!covers.mobileUrl || !covers.desktopUrl) {
     return null;
@@ -18,11 +40,41 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
   const intl = await getServerIntl();
   const title = formatGalleryTitle(slug);
   const brand = intl.formatMessage({ id: "home.brand" });
-  const collectionLabel = intl.formatMessage({ id: "gallery.collectionLabel" });
-  const ctaLabel = intl.formatMessage({ id: "gallery.viewGallery" });
+
+  const brandLabel = (
+    <Typography variant="caption" color="text.secondary" sx={CAPTION_SX}>
+      {brand}
+    </Typography>
+  );
+
+  const titleBlock = (
+    <>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ ...CAPTION_SX, display: "block", mb: { xs: 0.5, md: 0.25 } }}
+      >
+        {intl.formatMessage({ id: "gallery.collectionLabel" })}
+      </Typography>
+      <Typography
+        variant="h4"
+        component="p"
+        sx={{ fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase" }}
+      >
+        {title}
+      </Typography>
+    </>
+  );
+
+  const cta = (
+    <Button component="a" href="#gallery-content" variant="contained" sx={CTA_SX}>
+      {intl.formatMessage({ id: "gallery.viewGallery" })}
+    </Button>
+  );
 
   return (
     <Box component="section" sx={{ backgroundColor: "background.paper" }}>
+      {/* Desktop */}
       <Box
         sx={{
           display: { xs: "none", md: "flex" },
@@ -38,7 +90,6 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
             flex: 1,
             minHeight: 0,
             overflow: "hidden",
-            position: "relative",
             backgroundColor: "action.hover",
           }}
         >
@@ -48,21 +99,12 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
             alt={title}
             fetchPriority="high"
             decoding="async"
-            sx={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              objectPosition: "center",
-              display: "block",
-              animation: "v24HeroZoom 900ms cubic-bezier(0.22, 1, 0.36, 1)",
+            sx={coverImageSx("v24HeroZoom 900ms cubic-bezier(0.22, 1, 0.36, 1)", {
               "@keyframes v24HeroZoom": {
                 from: { opacity: 0, transform: "scale(1.03)" },
                 to: { opacity: 1, transform: "scale(1)" },
               },
-              "@media (prefers-reduced-motion: reduce)": {
-                animation: "none",
-              },
-            }}
+            })}
           />
         </Box>
 
@@ -75,63 +117,13 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
             gap: 2,
           }}
         >
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{
-              letterSpacing: "0.22em",
-              textTransform: "uppercase",
-            }}
-          >
-            {brand}
-          </Typography>
-
-          <Box sx={{ textAlign: "center" }}>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{
-                display: "block",
-                letterSpacing: "0.24em",
-                textTransform: "uppercase",
-                mb: 0.25,
-              }}
-            >
-              {collectionLabel}
-            </Typography>
-            <Typography
-              variant="h4"
-              component="p"
-              sx={{
-                fontWeight: 600,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-              }}
-            >
-              {title}
-            </Typography>
-          </Box>
-
-          <Box sx={{ justifySelf: "end" }}>
-            <Button
-              component="a"
-              href="#gallery-content"
-              variant="contained"
-              sx={{
-                borderRadius: 0,
-                px: 3,
-                py: 1.15,
-                fontSize: "0.75rem",
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
-              }}
-            >
-              {ctaLabel}
-            </Button>
-          </Box>
+          {brandLabel}
+          <Box sx={{ textAlign: "center" }}>{titleBlock}</Box>
+          <Box sx={{ justifySelf: "end" }}>{cta}</Box>
         </Box>
       </Box>
 
+      {/* Mobile */}
       <Box
         sx={{
           display: { xs: "flex", md: "none" },
@@ -144,16 +136,7 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
           gap: 2.5,
         }}
       >
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{
-            letterSpacing: "0.24em",
-            textTransform: "uppercase",
-          }}
-        >
-          {brand}
-        </Typography>
+        {brandLabel}
 
         <Box
           sx={{
@@ -171,64 +154,15 @@ export async function GalleryHero({ slug, covers }: GalleryHeroProps) {
             alt={title}
             fetchPriority="high"
             decoding="async"
-            sx={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              objectPosition: "center",
-              display: "block",
-              animation: "v24HeroFade 700ms cubic-bezier(0.22, 1, 0.36, 1)",
-              "@keyframes v24HeroFade": {
-                from: { opacity: 0 },
-                to: { opacity: 1 },
-              },
-              "@media (prefers-reduced-motion: reduce)": {
-                animation: "none",
-              },
-            }}
+            sx={coverImageSx("v24HeroFade 700ms cubic-bezier(0.22, 1, 0.36, 1)", {
+              "@keyframes v24HeroFade": { from: { opacity: 0 }, to: { opacity: 1 } },
+            })}
           />
         </Box>
 
-        <Box sx={{ textAlign: "center" }}>
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{
-              display: "block",
-              letterSpacing: "0.24em",
-              textTransform: "uppercase",
-              mb: 0.5,
-            }}
-          >
-            {collectionLabel}
-          </Typography>
-          <Typography
-            variant="h4"
-            component="p"
-            sx={{
-              fontWeight: 600,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              mb: 2,
-            }}
-          >
-            {title}
-          </Typography>
-          <Button
-            component="a"
-            href="#gallery-content"
-            variant="contained"
-            sx={{
-              borderRadius: 0,
-              px: 3.5,
-              py: 1.15,
-              fontSize: "0.75rem",
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-            }}
-          >
-            {ctaLabel}
-          </Button>
+        <Box sx={{ textAlign: "center", "& > p": { mb: 2 } }}>
+          {titleBlock}
+          {cta}
         </Box>
       </Box>
     </Box>

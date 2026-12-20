@@ -10,53 +10,37 @@ import {
   createDownloadPresignedUrl,
   isAllowedDownloadKey,
 } from "@/lib/r2-service";
-import { slugSchema } from "@/lib/validation";
 
-export interface VerifyPinActionState {
-  ok: boolean;
-  errorCode?: "invalid_pin" | "unexpected";
-}
+export type VerifyPinActionState =
+  | { ok: true }
+  | { ok: false; errorCode?: "invalid_pin" | "unexpected" };
 
 export type DownloadUrlActionResult =
-  | {
-      ok: true;
-      url: string;
-      fileName: string;
-    }
-  | {
-      ok: false;
-      errorCode: "unauthorized" | "invalid_key" | "unexpected";
-    };
+  | { ok: true; url: string; fileName: string }
+  | { ok: false; errorCode: "unauthorized" | "invalid_key" | "unexpected" };
 
-export async function submitGalleryPinAction(
-  slug: string,
-  pin: string,
-): Promise<VerifyPinActionState> {
-  try {
-    const verified = await verifyGalleryPinAndSetSession(slug, pin);
-    if (!verified) {
-      return { ok: false, errorCode: "invalid_pin" };
-    }
-
-    const parsedSlug = slugSchema.safeParse(slug);
-    if (parsedSlug.success) {
-      revalidatePath(`/gallery/${parsedSlug.data}`);
-    }
-
-    return { ok: true };
-  } catch {
-    return { ok: false, errorCode: "unexpected" };
-  }
-}
-
+/** Signature compatible with `useActionState(action.bind(null, slug), ...)`. */
 export async function verifyGalleryPinAction(
   slug: string,
   _prevState: VerifyPinActionState,
   formData: FormData,
 ): Promise<VerifyPinActionState> {
-  const rawPin = formData.get("pin");
-  const pin = typeof rawPin === "string" ? rawPin : "";
-  return submitGalleryPinAction(slug, pin);
+  const pin = formData.get("pin");
+
+  try {
+    const verified = await verifyGalleryPinAndSetSession(
+      slug,
+      typeof pin === "string" ? pin : "",
+    );
+    if (!verified) {
+      return { ok: false, errorCode: "invalid_pin" };
+    }
+
+    revalidatePath(`/gallery/${slug}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, errorCode: "unexpected" };
+  }
 }
 
 export async function requestDownloadUrlAction(
@@ -64,8 +48,7 @@ export async function requestDownloadUrlAction(
   key: string,
 ): Promise<DownloadUrlActionResult> {
   try {
-    const authenticated = await isGalleryAuthenticated(slug);
-    if (!authenticated) {
+    if (!(await isGalleryAuthenticated(slug))) {
       return { ok: false, errorCode: "unauthorized" };
     }
 
@@ -73,8 +56,7 @@ export async function requestDownloadUrlAction(
       return { ok: false, errorCode: "invalid_key" };
     }
 
-    const { url, fileName } = await createDownloadPresignedUrl(slug, key);
-    return { ok: true, url, fileName };
+    return { ok: true, ...(await createDownloadPresignedUrl(slug, key)) };
   } catch {
     return { ok: false, errorCode: "unexpected" };
   }
@@ -82,9 +64,5 @@ export async function requestDownloadUrlAction(
 
 export async function logoutGalleryAction(slug: string): Promise<void> {
   await clearGallerySession(slug);
-
-  const parsedSlug = slugSchema.safeParse(slug);
-  if (parsedSlug.success) {
-    revalidatePath(`/gallery/${parsedSlug.data}`);
-  }
+  revalidatePath(`/gallery/${slug}`);
 }

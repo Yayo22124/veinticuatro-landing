@@ -9,7 +9,7 @@ export const LOCALE_COOKIE_NAME = "v24_locale";
 export function isSupportedLocale(
   value: string | undefined | null,
 ): value is Locale {
-  return value === "es" || value === "en";
+  return SUPPORTED_LOCALES.includes(value as Locale);
 }
 
 export function resolveLocale(value?: string | null): Locale {

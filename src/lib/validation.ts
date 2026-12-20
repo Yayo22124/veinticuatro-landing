@@ -1,25 +1,24 @@
 import { z } from "zod";
 
+export const PIN_LENGTH = 4;
+
 export const slugSchema = z
   .string()
   .trim()
   .min(1)
   .max(120)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Slugs must use lowercase letters, numbers, and hyphens",
+  );
 
 export const pinSchema = z
   .string()
   .trim()
-  .regex(/^\d{4,12}$/);
-
-export const otpPinSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{4}$/, "pin_incomplete");
-
-export const pinFormSchema = z.object({
-  pin: otpPinSchema,
-});
+  .regex(
+    new RegExp(`^\\d{${PIN_LENGTH}}$`),
+    `PINs must be exactly ${PIN_LENGTH} digits`,
+  );
 
 export const r2KeySchema = z
   .string()
@@ -29,7 +28,6 @@ export const r2KeySchema = z
     (value) =>
       !value.includes("..") &&
       !value.startsWith("/") &&
-      !value.includes("\\") &&
-      !/[\r\n\0]/.test(value),
+      !/[\\\r\n\0]/.test(value),
     "Invalid object key",
   );

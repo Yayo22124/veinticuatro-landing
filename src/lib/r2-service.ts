@@ -1,7 +1,8 @@
 import "server-only";
+import { posix } from "node:path";
 import {
   GetObjectCommand,
-  ListObjectsV2Command,
+  paginateListObjectsV2,
   type _Object,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -16,15 +17,18 @@ const DOWNLOAD_URL_TTL_SECONDS = 300;
 const IMAGE_EXTENSIONS = new Set([".webp", ".jpg", ".jpeg", ".png", ".avif"]);
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".m4v", ".webm"]);
 
+const fileNameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
 export type GalleryTab = "photos" | "videos";
 
 export interface GalleryPhoto {
   id: string;
   baseName: string;
   fileName: string;
-  thumbnailKey: string;
   thumbnailUrl: string;
-  thumbnailSizeBytes: number;
   originalKey: string | null;
   originalFileName: string | null;
   originalSizeBytes: number | null;
@@ -60,161 +64,131 @@ export interface GalleryContents {
   zipPackage: GalleryZipPackage | null;
 }
 
-interface RawObjectEntry {
+/**
+ * Bucket layout per gallery:
+ *   {slug}/thumbnails/*  → web previews (images)
+ *   {slug}/originals/*   → full-res files, matched to thumbnails by base name
+ *   {slug}/videos/*      → videos
+ *   {slug}/*.zip         → full package (package.zip preferred)
+ */
+type EntryKind = "thumbnail" | "original" | "video" | "zip";
+
+interface ObjectEntry {
   key: string;
+  kind: EntryKind;
   fileName: string;
   baseName: string;
-  extension: string;
   sizeBytes: number;
 }
 
-function getExtension(fileName: string): string {
-  const dotIndex = fileName.lastIndexOf(".");
-  if (dotIndex <= 0) {
-    return "";
-  }
-  return fileName.slice(dotIndex).toLowerCase();
-}
-
-function getBaseName(fileName: string): string {
-  const dotIndex = fileName.lastIndexOf(".");
-  if (dotIndex <= 0) {
-    return fileName;
-  }
-  return fileName.slice(0, dotIndex);
-}
-
-function sanitizeDownloadFileName(fileName: string): string {
-  return fileName.replace(/["\\\r\n\0]/g, "_");
-}
-
-function formatAttachmentDisposition(fileName: string): string {
-  const safeName = sanitizeDownloadFileName(fileName);
-  const encodedName = encodeURIComponent(fileName);
-  return `attachment; filename="${safeName}"; filename*=UTF-8''${encodedName}`;
-}
-
-function parseObjectEntry(object: _Object): RawObjectEntry | null {
-  if (!object.Key || object.Key.endsWith("/")) {
-    return null;
-  }
-
-  const segments = object.Key.split("/");
-  const fileName = segments[segments.length - 1];
-
+function classifyRelativePath(relativePath: string): EntryKind | null {
+  const segments = relativePath.split("/");
+  const fileName = segments.at(-1);
   if (!fileName || fileName.startsWith(".")) {
     return null;
   }
 
+  const extension = posix.extname(fileName).toLowerCase();
+
+  // Root-level file: only ZIP packages are relevant.
+  if (segments.length === 1) {
+    return extension === ".zip" ? "zip" : null;
+  }
+
+  switch (segments[0]) {
+    case "thumbnails":
+      return IMAGE_EXTENSIONS.has(extension) ? "thumbnail" : null;
+    case "originals":
+      return "original";
+    case "videos":
+      return VIDEO_EXTENSIONS.has(extension) ? "video" : null;
+    default:
+      return null;
+  }
+}
+
+function toEntry(object: _Object, rootPrefix: string): ObjectEntry | null {
+  if (!object.Key?.startsWith(rootPrefix)) {
+    return null;
+  }
+
+  const kind = classifyRelativePath(object.Key.slice(rootPrefix.length));
+  if (!kind) {
+    return null;
+  }
+
+  const fileName = posix.basename(object.Key);
   return {
     key: object.Key,
+    kind,
     fileName,
-    baseName: getBaseName(fileName),
-    extension: getExtension(fileName),
+    baseName: posix.parse(fileName).name,
     sizeBytes: object.Size ?? 0,
   };
 }
 
-async function listAllObjectsByPrefix(prefix: string): Promise<_Object[]> {
-  const env = getServerEnv();
-  const client = getR2Client();
+async function listAllObjects(prefix: string): Promise<_Object[]> {
   const objects: _Object[] = [];
-  let continuationToken: string | undefined;
+  const pages = paginateListObjectsV2(
+    { client: getR2Client() },
+    { Bucket: getServerEnv().R2_BUCKET_NAME, Prefix: prefix },
+  );
 
-  do {
-    const response = await client.send(
-      new ListObjectsV2Command({
-        Bucket: env.R2_BUCKET_NAME,
-        Prefix: prefix,
-        ContinuationToken: continuationToken,
-      }),
-    );
-
-    if (response.Contents) {
-      objects.push(...response.Contents);
-    }
-
-    continuationToken = response.IsTruncated
-      ? response.NextContinuationToken
-      : undefined;
-  } while (continuationToken);
+  for await (const page of pages) {
+    objects.push(...(page.Contents ?? []));
+  }
 
   return objects;
 }
 
-async function createPreviewPresignedUrl(key: string): Promise<string> {
-  const env = getServerEnv();
-  const client = getR2Client();
-
+function signGetObjectUrl(
+  key: string,
+  expiresIn: number,
+  overrides: Partial<ConstructorParameters<typeof GetObjectCommand>[0]> = {},
+): Promise<string> {
   const command = new GetObjectCommand({
-    Bucket: env.R2_BUCKET_NAME,
+    Bucket: getServerEnv().R2_BUCKET_NAME,
     Key: key,
+    ...overrides,
+  });
+  return getSignedUrl(getR2Client(), command, { expiresIn });
+}
+
+const signPreviewUrl = (key: string) =>
+  signGetObjectUrl(key, PREVIEW_URL_TTL_SECONDS, {
     ResponseCacheControl: `private, max-age=${PREVIEW_URL_TTL_SECONDS}`,
   });
 
-  return getSignedUrl(client, command, {
-    expiresIn: PREVIEW_URL_TTL_SECONDS,
-  });
+function formatAttachmentDisposition(fileName: string): string {
+  const safeName = fileName.replace(/["\\\r\n\0]/g, "_");
+  return `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
-function findCoverEntry(
-  entries: RawObjectEntry[],
+function pickCover(
+  thumbnails: ObjectEntry[],
   preferredFileName: string | undefined,
-): RawObjectEntry | null {
-  if (entries.length === 0) {
-    return null;
-  }
-
-  if (preferredFileName) {
-    const normalized = preferredFileName.toLowerCase();
-    const matched = entries.find(
-      (entry) => entry.fileName.toLowerCase() === normalized,
-    );
-    if (matched) {
-      return matched;
-    }
-  }
-
-  return entries[0] ?? null;
+): ObjectEntry | undefined {
+  const preferred = preferredFileName?.toLowerCase();
+  return (
+    thumbnails.find((entry) => entry.fileName.toLowerCase() === preferred) ??
+    thumbnails[0]
+  );
 }
 
 export function isAllowedDownloadKey(slug: string, key: string): boolean {
   const parsedSlug = slugSchema.safeParse(slug);
   const parsedKey = r2KeySchema.safeParse(key);
-
   if (!parsedSlug.success || !parsedKey.success) {
     return false;
   }
 
-  const validSlug = parsedSlug.data;
-  const validKey = parsedKey.data;
-  const prefix = `${validSlug}/`;
-
-  if (!validKey.startsWith(prefix)) {
+  const rootPrefix = `${parsedSlug.data}/`;
+  if (!parsedKey.data.startsWith(rootPrefix)) {
     return false;
   }
 
-  const relativePath = validKey.slice(prefix.length);
-
-  if (
-    relativePath.startsWith("originals/") &&
-    relativePath.length > "originals/".length
-  ) {
-    return true;
-  }
-
-  if (
-    relativePath.startsWith("videos/") &&
-    relativePath.length > "videos/".length
-  ) {
-    return true;
-  }
-
-  if (!relativePath.includes("/") && relativePath.toLowerCase().endsWith(".zip")) {
-    return true;
-  }
-
-  return false;
+  const kind = classifyRelativePath(parsedKey.data.slice(rootPrefix.length));
+  return kind === "original" || kind === "video" || kind === "zip";
 }
 
 export async function getGalleryContents(
@@ -223,158 +197,73 @@ export async function getGalleryContents(
 ): Promise<GalleryContents> {
   const validSlug = slugSchema.parse(slug);
   const rootPrefix = `${validSlug}/`;
-  const thumbnailsPrefix = `${rootPrefix}thumbnails/`;
-  const originalsPrefix = `${rootPrefix}originals/`;
-  const videosPrefix = `${rootPrefix}videos/`;
 
-  const rawObjects = await listAllObjectsByPrefix(rootPrefix);
+  const entries = (await listAllObjects(rootPrefix))
+    .map((object) => toEntry(object, rootPrefix))
+    .filter((entry): entry is ObjectEntry => entry !== null)
+    .sort((a, b) => fileNameCollator.compare(a.fileName, b.fileName));
 
-  const thumbnailEntries: RawObjectEntry[] = [];
-  const originalsByBaseName = new Map<string, RawObjectEntry>();
-  const videoEntries: RawObjectEntry[] = [];
-  const zipCandidates: RawObjectEntry[] = [];
-
-  for (const item of rawObjects) {
-    const entry = parseObjectEntry(item);
-    if (!entry) {
-      continue;
-    }
-
-    if (entry.key.startsWith(thumbnailsPrefix)) {
-      if (IMAGE_EXTENSIONS.has(entry.extension)) {
-        thumbnailEntries.push(entry);
-      }
-      continue;
-    }
-
-    if (entry.key.startsWith(originalsPrefix)) {
-      originalsByBaseName.set(entry.baseName.toLowerCase(), entry);
-      continue;
-    }
-
-    if (entry.key.startsWith(videosPrefix)) {
-      if (VIDEO_EXTENSIONS.has(entry.extension)) {
-        videoEntries.push(entry);
-      }
-      continue;
-    }
-
-    const relativePath = entry.key.slice(rootPrefix.length);
-    if (!relativePath.includes("/") && entry.extension === ".zip") {
-      zipCandidates.push(entry);
-    }
-  }
-
-  const sortByFileName = (a: RawObjectEntry, b: RawObjectEntry) =>
-    a.fileName.localeCompare(b.fileName, undefined, {
-      numeric: true,
-      sensitivity: "base",
-    });
-
-  thumbnailEntries.sort(sortByFileName);
-  videoEntries.sort(sortByFileName);
-  zipCandidates.sort(sortByFileName);
+  const byKind = (kind: EntryKind) => entries.filter((e) => e.kind === kind);
+  const thumbnails = byKind("thumbnail");
+  const videos = byKind("video");
+  const zips = byKind("zip");
+  const originalsByBaseName = new Map(
+    byKind("original").map((entry) => [entry.baseName.toLowerCase(), entry]),
+  );
 
   const coverConfig = GALLERY_COVERS[validSlug];
-  const mobileCoverEntry = findCoverEntry(
-    thumbnailEntries,
-    coverConfig?.mobileFileName,
-  );
-  const desktopCoverEntry = findCoverEntry(
-    thumbnailEntries,
-    coverConfig?.desktopFileName,
-  );
+  const mobileCover = pickCover(thumbnails, coverConfig?.mobileFileName);
+  const desktopCover = pickCover(thumbnails, coverConfig?.desktopFileName);
 
-  const signedPreviewCache = new Map<string, string>();
-  const coverKeys = Array.from(
-    new Set(
-      [mobileCoverEntry?.key, desktopCoverEntry?.key].filter(
-        (key): key is string => Boolean(key),
-      ),
-    ),
-  );
-
-  await Promise.all(
-    coverKeys.map(async (key) => {
-      const url = await createPreviewPresignedUrl(key);
-      signedPreviewCache.set(key, url);
-    }),
-  );
-
-  const covers: GalleryCoverUrls = {
-    mobileUrl: mobileCoverEntry
-      ? (signedPreviewCache.get(mobileCoverEntry.key) ?? null)
-      : null,
-    desktopUrl: desktopCoverEntry
-      ? (signedPreviewCache.get(desktopCoverEntry.key) ?? null)
-      : null,
-  };
-
-  const photos =
-    activeTab === "photos"
-      ? await Promise.all(
-          thumbnailEntries.map(async (thumb): Promise<GalleryPhoto> => {
-            const matchedOriginal = originalsByBaseName.get(
-              thumb.baseName.toLowerCase(),
-            );
-            const thumbnailUrl =
-              signedPreviewCache.get(thumb.key) ??
-              (await createPreviewPresignedUrl(thumb.key));
-
+  // Presigning is a local HMAC computation (no network), so it is cheap to
+  // sign every URL independently.
+  const [mobileUrl, desktopUrl, photos, videoItems] = await Promise.all([
+    mobileCover ? signPreviewUrl(mobileCover.key) : null,
+    desktopCover ? signPreviewUrl(desktopCover.key) : null,
+    activeTab !== "photos"
+      ? []
+      : Promise.all(
+          thumbnails.map(async (thumb): Promise<GalleryPhoto> => {
+            const original = originalsByBaseName.get(thumb.baseName.toLowerCase());
             return {
               id: thumb.key,
               baseName: thumb.baseName,
               fileName: thumb.fileName,
-              thumbnailKey: thumb.key,
-              thumbnailUrl,
-              thumbnailSizeBytes: thumb.sizeBytes,
-              originalKey: matchedOriginal?.key ?? null,
-              originalFileName: matchedOriginal?.fileName ?? null,
-              originalSizeBytes: matchedOriginal?.sizeBytes ?? null,
+              thumbnailUrl: await signPreviewUrl(thumb.key),
+              originalKey: original?.key ?? null,
+              originalFileName: original?.fileName ?? null,
+              originalSizeBytes: original?.sizeBytes ?? null,
             };
           }),
-        )
-      : [];
+        ),
+    activeTab !== "videos"
+      ? []
+      : Promise.all(
+          videos.map(async (video): Promise<GalleryVideo> => ({
+            id: video.key,
+            fileName: video.fileName,
+            key: video.key,
+            previewUrl: await signPreviewUrl(video.key),
+            sizeBytes: video.sizeBytes,
+          })),
+        ),
+  ]);
 
-  const videos =
-    activeTab === "videos"
-      ? await Promise.all(
-          videoEntries.map(async (video): Promise<GalleryVideo> => {
-            const previewUrl = await createPreviewPresignedUrl(video.key);
-
-            return {
-              id: video.key,
-              fileName: video.fileName,
-              key: video.key,
-              previewUrl,
-              sizeBytes: video.sizeBytes,
-            };
-          }),
-        )
-      : [];
-
-  const preferredZip =
-    zipCandidates.find((item) => item.fileName.toLowerCase() === "package.zip") ??
-    zipCandidates[0] ??
-    null;
-
-  const zipPackage: GalleryZipPackage | null = preferredZip
-    ? {
-        fileName: preferredZip.fileName,
-        key: preferredZip.key,
-        sizeBytes: preferredZip.sizeBytes,
-      }
-    : null;
+  const zip =
+    zips.find((entry) => entry.fileName.toLowerCase() === "package.zip") ??
+    zips[0];
 
   return {
     slug: validSlug,
     activeTab,
-    totalPhotos: thumbnailEntries.length,
-    totalVideos: videoEntries.length,
-    covers,
+    totalPhotos: thumbnails.length,
+    totalVideos: videos.length,
+    covers: { mobileUrl, desktopUrl },
     photos,
-    videos,
-    zipPackage,
+    videos: videoItems,
+    zipPackage: zip
+      ? { fileName: zip.fileName, key: zip.key, sizeBytes: zip.sizeBytes }
+      : null,
   };
 }
 
@@ -386,19 +275,10 @@ export async function createDownloadPresignedUrl(
     throw new Error("Download key is not permitted for this gallery");
   }
 
-  const env = getServerEnv();
-  const client = getR2Client();
-  const fileName = key.split("/").pop() ?? "download";
-
-  const command = new GetObjectCommand({
-    Bucket: env.R2_BUCKET_NAME,
-    Key: key,
+  const fileName = posix.basename(key);
+  const url = await signGetObjectUrl(key, DOWNLOAD_URL_TTL_SECONDS, {
     ResponseContentDisposition: formatAttachmentDisposition(fileName),
     ResponseCacheControl: "no-store",
-  });
-
-  const url = await getSignedUrl(client, command, {
-    expiresIn: DOWNLOAD_URL_TTL_SECONDS,
   });
 
   return { url, fileName };
