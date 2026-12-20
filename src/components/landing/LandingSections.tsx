@@ -46,12 +46,13 @@ export function HeroSection() {
           }}
         >
           <Box>
-            <Typography component="span" sx={OVERLINE_SX}>
+            {/* The keyword-rich kicker is the page's single <h1> (SEO); the big
+                headline below is presentational. */}
+            <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, fontWeight: 400, lineHeight: 1.6 }}>
               {HERO.overline}
             </Typography>
             <Typography
-              id="hero-title"
-              component="h1"
+              component="p"
               sx={{
                 mt: 2.5,
                 fontFamily: DISPLAY_FONT,
