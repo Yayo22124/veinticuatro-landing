@@ -32,6 +32,7 @@ import {
   deleteAssetAction,
   deleteEventAction,
   reconcileEventAction,
+  updateEventAction,
   type ReconcileReport,
 } from "@/app/dashboard/actions";
 import { BatchUploader } from "@/components/dashboard/BatchUploader";
@@ -126,6 +127,17 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
     });
   };
 
+  const publish = () =>
+    startTransition(async () => {
+      const result = await updateEventAction(event.id, { status: "active" });
+      if (!result.ok) {
+        setMessage({ severity: "error", text: `No se pudo publicar: ${result.error}` });
+        return;
+      }
+      setMessage({ severity: "success", text: "Galería publicada: el cliente ya puede entrar con su PIN." });
+      router.refresh();
+    });
+
   const removeEvent = () =>
     startTransition(async () => {
       const result = await deleteEventAction(event.id, {
@@ -183,6 +195,19 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
       {message && (
         <Alert severity={message.severity} onClose={() => setMessage(null)}>
           {message.text}
+        </Alert>
+      )}
+      {event.status === "draft" && (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" size="small" onClick={publish} disabled={isPending || !event.hasPin}>
+              Publicar
+            </Button>
+          }
+        >
+          Borrador: la galería no es visible para el cliente (ni en “Ver galería”) hasta que la publiques.
+          {!event.hasPin && " Primero asígnale un PIN en “Editar”."}
         </Alert>
       )}
       {event.lifecycle === "expired_pending_delete" && (
