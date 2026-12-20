@@ -1,7 +1,8 @@
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
 import type { ReactNode } from "react";
-import { DashboardNav, SIDEBAR_WIDTH } from "@/components/dashboard/DashboardNav";
+import { DashboardNav } from "@/components/dashboard/DashboardNav";
+import { SIDEBAR_WIDTH } from "@/components/dashboard/layout";
 import { getCurrentUser } from "@/lib/admin-api";
 import { ROLE_LABELS } from "@/lib/admin-format";
 

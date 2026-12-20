@@ -21,9 +21,8 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { logoutAction } from "@/app/dashboard/actions";
 import type { UserRole } from "@/lib/admin-api";
+import { SIDEBAR_WIDTH } from "@/components/dashboard/layout";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
-
-export const SIDEBAR_WIDTH = 240;
 
 interface NavItem {
   href: string;
