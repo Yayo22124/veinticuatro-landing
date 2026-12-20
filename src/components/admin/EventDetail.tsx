@@ -1,0 +1,306 @@
+"use client";
+
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import IconButton from "@mui/material/IconButton";
+import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
+import TextField from "@mui/material/TextField";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import {
+  deleteAssetAction,
+  deleteEventAction,
+  reconcileEventAction,
+  type ReconcileReport,
+} from "@/app/admin/actions";
+import { BatchUploader } from "@/components/admin/BatchUploader";
+import { EventFormDialog } from "@/components/admin/EventFormDialog";
+import type { AdminAsset, AdminEvent } from "@/lib/admin-api";
+import {
+  daysUntil,
+  EXTENSION_LABELS,
+  formatDate,
+  formatStorage,
+  STATUS_COLORS,
+  STATUS_LABELS,
+} from "@/lib/admin-format";
+
+const KIND_LABELS: Record<AdminAsset["kind"], string> = {
+  photo: "Foto",
+  video: "Video",
+  zip: "ZIP",
+  file: "Archivo",
+};
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <Paper elevation={0} sx={{ p: 2, flex: 1, minWidth: 150 }}>
+      <Typography variant="caption" color="text.secondary">
+        {label}
+      </Typography>
+      <Typography variant="h6">{value}</Typography>
+      {hint && (
+        <Typography variant="caption" color="text.secondary">
+          {hint}
+        </Typography>
+      )}
+    </Paper>
+  );
+}
+
+export function EventDetail({ event, assets }: { event: AdminEvent; assets: AdminAsset[] }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [report, setReport] = useState<ReconcileReport | null>(null);
+  const [message, setMessage] = useState<{ severity: "error" | "success"; text: string } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const isLegacy = event.layout === "legacy";
+  const days = daysUntil(event.expiresAt);
+
+  const reconcile = (apply: boolean) =>
+    startTransition(async () => {
+      const result = await reconcileEventAction(event.id, apply);
+      if (!result.ok) {
+        setMessage({ severity: "error", text: `Reconciliación falló: ${result.error}` });
+        return;
+      }
+      setReport(result.data);
+      if (apply) {
+        setMessage({ severity: "success", text: `Importados ${result.data.imported} archivos y bytes actualizados.` });
+        router.refresh();
+      }
+    });
+
+  const removeAsset = (asset: AdminAsset) => {
+    if (!window.confirm(`¿Borrar "${asset.fileName}" de R2? Esta acción no se puede deshacer.`)) return;
+    startTransition(async () => {
+      const result = await deleteAssetAction(event.id, asset.id);
+      if (!result.ok) setMessage({ severity: "error", text: `No se pudo borrar: ${result.error}` });
+      router.refresh();
+    });
+  };
+
+  const removeEvent = () =>
+    startTransition(async () => {
+      const result = await deleteEventAction(event.id);
+      if (result && !result.ok) setMessage({ severity: "error", text: `No se pudo borrar: ${result.error}` });
+    });
+
+  return (
+    <Stack spacing={3}>
+      <div>
+        <Button component={Link} href="/admin" startIcon={<ArrowBackIcon />} size="small" color="inherit">
+          Eventos
+        </Button>
+        <Stack direction="row" sx={{ mt: 1, gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+          <div>
+            <Typography variant="h4" component="h1">
+              {event.title}
+            </Typography>
+            <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: "center" }}>
+              <Chip
+                size="small"
+                variant="outlined"
+                label={STATUS_LABELS[event.effectiveStatus]}
+                color={STATUS_COLORS[event.effectiveStatus]}
+              />
+              {isLegacy && <Chip size="small" label="legacy" variant="outlined" />}
+              <Typography variant="body2" color="text.secondary">
+                {formatDate(event.eventDate)} · {event.storagePrefix}
+              </Typography>
+            </Stack>
+          </div>
+          <Stack direction="row" spacing={1}>
+            <Button
+              component="a"
+              href={`/gallery/${event.slug}`}
+              target="_blank"
+              rel="noopener"
+              endIcon={<OpenInNewIcon fontSize="small" />}
+              color="inherit"
+            >
+              Ver galería
+            </Button>
+            <Button variant="outlined" onClick={() => setEditing(true)}>
+              Editar
+            </Button>
+          </Stack>
+        </Stack>
+      </div>
+
+      {message && (
+        <Alert severity={message.severity} onClose={() => setMessage(null)}>
+          {message.text}
+        </Alert>
+      )}
+      {isLegacy && (
+        <Alert severity="info">
+          Galería legacy: sigue leyendo su carpeta original <code>{event.storagePrefix}</code>. Si su slug está en{" "}
+          <code>GALLERY_PINS</code>, el PIN y el acceso se controlan desde Vercel. Borrar este evento solo lo quita de
+          D1; nunca borra sus archivos en R2.
+        </Alert>
+      )}
+      {!event.hasPin && !isLegacy && (
+        <Alert severity="warning">Este evento no tiene PIN: el cliente no podrá entrar. Asígnalo en “Editar”.</Alert>
+      )}
+
+      <Stack direction="row" sx={{ gap: 2, flexWrap: "wrap" }}>
+        <Stat
+          label="Consumo en R2"
+          value={formatStorage(event.totalBytes)}
+          hint={`de ${formatStorage(event.quotaBytes)}`}
+        />
+        <Stat label="Visitas" value={event.viewCount.toLocaleString("es-MX")} hint="únicas por día" />
+        <Stat label="Descargas" value={event.downloadCount.toLocaleString("es-MX")} />
+        <Stat
+          label="Expira"
+          value={formatDate(event.expiresAt)}
+          hint={`${days > 0 ? `en ${days} días` : "expirado"} · ${EXTENSION_LABELS[event.extensionMonths]}`}
+        />
+      </Stack>
+
+      <BatchUploader eventId={event.id} remainingBytes={event.quotaBytes - event.totalBytes} />
+
+      <Paper elevation={0} sx={{ p: 3 }}>
+        <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+          <div>
+            <Typography variant="h6" component="h2">
+              Reconciliar con R2
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Compara D1 con el contenido real del bucket. “Importar” registra archivos faltantes (p. ej. galerías
+              legacy) y corrige el consumo. Nunca borra nada.
+            </Typography>
+          </div>
+          <Stack direction="row" spacing={1}>
+            <Button disabled={isPending} onClick={() => reconcile(false)}>
+              Comparar
+            </Button>
+            <Button variant="outlined" disabled={isPending} onClick={() => reconcile(true)}>
+              Importar y corregir
+            </Button>
+          </Stack>
+        </Stack>
+        {report && (
+          <Typography variant="body2" sx={{ mt: 2 }}>
+            R2: {report.r2ObjectCount} objetos, {formatStorage(report.r2TotalBytes)} · D1:{" "}
+            {report.d1AssetCount} archivos, {formatStorage(report.d1TotalBytes)} · Sin registrar en D1:{" "}
+            {report.missingInD1} · En D1 pero no en R2: {report.missingInR2.length}
+          </Typography>
+        )}
+      </Paper>
+
+      <TableContainer component={Paper} elevation={0}>
+        <Table size="small" aria-label="Archivos">
+          <TableHead>
+            <TableRow>
+              <TableCell>Archivo ({assets.length})</TableCell>
+              <TableCell>Tipo</TableCell>
+              <TableCell align="right">Tamaño</TableCell>
+              <TableCell align="right">Descargas</TableCell>
+              <TableCell align="right" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {assets.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
+                    Sin archivos registrados.{isLegacy ? " Usa “Importar y corregir” para registrar los existentes." : ""}
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            )}
+            {assets.map((asset) => (
+              <TableRow key={asset.id} hover>
+                <TableCell>
+                  <Typography variant="body2" noWrap sx={{ maxWidth: 380 }}>
+                    {asset.fileName}
+                  </Typography>
+                  {asset.kind === "photo" && !asset.previewKey && (
+                    <Typography variant="caption" color="warning.main">
+                      Sin WebP: no aparece en la galería
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>{KIND_LABELS[asset.kind]}</TableCell>
+                <TableCell align="right">{formatStorage(asset.originalBytes + asset.previewBytes)}</TableCell>
+                <TableCell align="right">{asset.downloadCount}</TableCell>
+                <TableCell align="right">
+                  <Tooltip title="Borrar de R2">
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label={`Borrar ${asset.fileName}`}
+                        disabled={isPending}
+                        onClick={() => removeAsset(asset)}
+                      >
+                        <DeleteOutlineIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+
+      <Paper elevation={0} sx={{ p: 3, borderColor: "error.light" }}>
+        <Typography variant="h6" component="h2" color="error">
+          Eliminar evento
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {isLegacy
+            ? "Quita el evento de D1 (métricas incluidas). Los archivos legacy en R2 NO se borran."
+            : "Borra el evento, sus métricas y TODOS sus archivos en R2."}
+        </Typography>
+        <Button color="error" variant="outlined" onClick={() => setConfirmDelete(true)}>
+          Eliminar evento
+        </Button>
+      </Paper>
+
+      {editing && <EventFormDialog open onClose={() => setEditing(false)} event={event} />}
+
+      <Dialog open={confirmDelete} onClose={() => setConfirmDelete(false)}>
+        <DialogTitle>¿Eliminar “{event.title}”?</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Escribe <strong>{event.slug}</strong> para confirmar.
+          </DialogContentText>
+          <TextField fullWidth size="small" value={deleteText} onChange={(e) => setDeleteText(e.target.value)} />
+        </DialogContent>
+        <DialogActions>
+          <Button color="inherit" onClick={() => setConfirmDelete(false)}>
+            Cancelar
+          </Button>
+          <Button color="error" variant="contained" disabled={deleteText !== event.slug || isPending} onClick={removeEvent}>
+            Eliminar
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Stack>
+  );
+}
