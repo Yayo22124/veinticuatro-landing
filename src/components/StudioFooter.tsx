@@ -60,10 +60,11 @@ const SOCIAL_ITEMS = [
   },
 ] as const;
 
-export async function StudioFooter() {
+/** `tagline` overrides the default "· Entrega Privada" line (used by the landing). */
+export async function StudioFooter({ tagline }: { tagline?: string } = {}) {
   const intl = await getServerIntl();
   const brand = intl.formatMessage({ id: "home.brand" });
-  const rights = intl.formatMessage({ id: "footer.rights" });
+  const rights = tagline ?? intl.formatMessage({ id: "footer.rights" });
   const followUs = intl.formatMessage({ id: "footer.followUs" });
 
   return (
