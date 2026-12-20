@@ -9,8 +9,9 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction, type LoginState } from "@/app/dashboard/actions";
+import { isTurnstileConfigured, TurnstileWidget } from "@/components/TurnstileWidget";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 const ERRORS: Record<string, string> = {
@@ -18,12 +19,14 @@ const ERRORS: Record<string, string> = {
   invalid_credentials: "Correo o contraseña incorrectos.",
   api_unreachable: "No se pudo contactar la API. Revisa NEXT_PUBLIC_API_URL.",
   api_error: "La API respondió con un error. Intenta de nuevo.",
+  bot_check_failed: "No pudimos confirmar que no eres un robot. Recarga la página e intenta de nuevo.",
 };
 
 export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(loginAction, {
     ok: false,
   });
+  const [botReady, setBotReady] = useState(() => !isTurnstileConfigured());
 
   return (
     <Box
@@ -73,14 +76,15 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
             fullWidth
             disabled={!apiConfigured || isPending}
           />
+          <TurnstileWidget action="dashboard_login" resetKey={state} onReadyChange={setBotReady} />
           <Button
             type="submit"
             variant="contained"
             size="large"
-            disabled={!apiConfigured || isPending}
+            disabled={!apiConfigured || isPending || !botReady}
             startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
           >
-            {isPending ? "Verificando..." : "Entrar"}
+            {isPending ? "Verificando..." : botReady ? "Entrar" : "Verificando conexión segura..."}
           </Button>
         </Stack>
       </Paper>

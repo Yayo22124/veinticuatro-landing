@@ -12,6 +12,7 @@ import {
   publicApiFetch,
   setAdminToken,
 } from "@/lib/admin-api";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 export type ActionResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { data: T }))
@@ -34,6 +35,9 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const password = formData.get("password");
   if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
     return { ok: false, error: "missing_fields" };
+  }
+  if (!(await verifyTurnstile(formData, "dashboard_login"))) {
+    return { ok: false, error: "bot_check_failed" };
   }
 
   let res: Response;
