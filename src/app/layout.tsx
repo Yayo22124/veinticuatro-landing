@@ -5,6 +5,7 @@ import { I18nProvider } from "@/components/I18nProvider";
 import { ThemeRegistry } from "@/components/ThemeRegistry";
 import { esMessages } from "@/i18n/messages/es";
 import { getRequestLocale } from "@/i18n/server";
+import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -13,6 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: esMessages["app.title"],
   description: esMessages["app.description"],
   robots: {
