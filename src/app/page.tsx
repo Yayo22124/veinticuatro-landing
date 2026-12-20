@@ -9,6 +9,7 @@ import {
   DeliverySection,
   FaqSection,
   HeroSection,
+  PhotobookSection,
   PortfolioSection,
   PrintsSection,
   ServicesSection,
@@ -28,7 +29,7 @@ const display = Fraunces({
 // ≤ 60 chars title / ≤ 160 chars description (Google truncation limits).
 const TITLE = "Fotógrafo y videógrafo en Huauchinango | veinticuatro studio";
 const DESCRIPTION =
-  "Fotografía y video profesional en Huauchinango y Necaxa, Puebla: bodas, XV años, retratos, reels para negocios y dron. Galería privada en línea.";
+  "Fotografía y video en Huauchinango y Necaxa, Puebla: bodas, XV años y eventos desde $4,500 MXN, retratos, fotolibros y cuadros. Galería privada en línea.";
 const SOCIAL_TITLE = "veinticuatro studio — Fotografía y video en Huauchinango y Necaxa";
 
 export const metadata: Metadata = {
@@ -43,10 +44,10 @@ export const metadata: Metadata = {
     "fotógrafo de bodas Puebla",
     "fotografía XV años Huauchinango",
     "sesión de fotos familiar",
-    "fotografía de producto",
-    "reels para negocios",
-    "fotografía con dron Puebla",
+    "video de bodas Huauchinango",
+    "fotolibro",
     "cuadros canvas",
+    "marco María Luisa",
     "veinticuatro studio",
     "24 studio",
   ],
@@ -96,6 +97,7 @@ export default function HomePage() {
         <ServicesSection />
         <PortfolioSection />
         <DeliverySection />
+        <PhotobookSection />
         <PrintsSection />
         <AboutSection />
         <FaqSection />

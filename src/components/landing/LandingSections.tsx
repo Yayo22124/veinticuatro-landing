@@ -10,11 +10,14 @@ import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import type { ReactNode } from "react";
 import {
   ABOUT,
   DELIVERY,
   FAQ,
   HERO,
+  type FinishId,
+  PHOTOBOOK,
   PORTFOLIO,
   PRINTS,
   QUOTE_LINK,
@@ -107,51 +110,131 @@ export function HeroSection() {
 
 // ----------------------------------------------------------------- services
 
+function IncludesList({ items }: { items: string[] }) {
+  return (
+    <Box component="ul" sx={{ m: 0, mt: 2.5, p: 0, listStyle: "none" }}>
+      {items.map((item) => (
+        <Box
+          component="li"
+          key={item}
+          sx={{ display: "flex", gap: 1.5, py: 1.25, borderTop: "1px solid", borderColor: "divider", color: "text.secondary", lineHeight: 1.55 }}
+        >
+          <Box component="span" aria-hidden sx={{ mt: "0.6em", width: 6, height: 6, borderRadius: "50%", backgroundColor: "text.primary", flexShrink: 0 }} />
+          {item}
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
+function Tags({ tags }: { tags: string[] }) {
+  return (
+    <Stack direction="row" sx={{ mt: 2, flexWrap: "wrap", gap: 1 }}>
+      {tags.map((tag) => (
+        <Box
+          key={tag}
+          component="span"
+          sx={{ px: 1.25, py: 0.5, border: "1px solid", borderColor: "divider", borderRadius: 999, fontSize: "0.75rem", color: "text.secondary" }}
+        >
+          {tag}
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
+function PriceTag({ price, note }: { price?: string; note?: string }) {
+  if (!price && !note) return null;
+  return (
+    <Box sx={{ mt: 3 }}>
+      {price && (
+        <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "2rem", md: "2.5rem" }, lineHeight: 1 }}>{price}</Typography>
+      )}
+      {note && <Typography sx={{ mt: price ? 0.75 : 0, fontSize: "0.875rem", color: "text.secondary" }}>{note}</Typography>}
+    </Box>
+  );
+}
+
 export function ServicesSection() {
+  const [event, ...others] = SERVICES;
   return (
     <Box component="section" id="servicios" aria-label="Servicios" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <SectionHeading
           overline="Servicios"
           title="Lo que hacemos"
-          intro="Fotografía y video para personas, familias, eventos y negocios locales. Cada proyecto se cotiza según lo que necesitas."
+          intro="Fotografía y video para bodas, XV años, eventos sociales, retratos y familias."
         />
-        <Box
-          sx={{
-            mt: { xs: 6, md: 8 },
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
-            columnGap: { sm: 4, md: 6 },
-            rowGap: { xs: 6, md: 8 },
-          }}
-        >
-          {SERVICES.map((service) => (
-            <Box component="article" key={service.id} id={service.id}>
-              <PhotoPlaceholder {...service.image} />
-              <Stack direction="row" spacing={2} sx={{ mt: 3, alignItems: "baseline" }}>
-                <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{service.number}</Typography>
-                <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "1.625rem", md: "1.875rem" }, lineHeight: 1.15 }}>
-                  {service.title}
-                </Typography>
+
+        {event && (
+          <Box
+            component="article"
+            id={event.id}
+            sx={{
+              mt: { xs: 6, md: 8 },
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1.25fr 1fr" },
+              gap: { xs: 3, md: 6 },
+              alignItems: "start",
+            }}
+          >
+            <PhotoPlaceholder {...event.image} />
+            <Box>
+              <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{event.number} · Paquete principal</Typography>
+              <Typography component="h3" sx={{ mt: 1, fontFamily: DISPLAY_FONT, fontSize: { xs: "1.875rem", md: "2.25rem" }, lineHeight: 1.1 }}>
+                {event.title}
+              </Typography>
+              <Typography sx={{ mt: 1.5, color: "text.secondary", lineHeight: 1.65 }}>{event.description}</Typography>
+              {event.includes && <IncludesList items={event.includes} />}
+              <Stack direction="row" sx={{ mt: 1, alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 2 }}>
+                <PriceTag price={event.price} note={event.priceNote} />
+                <Button
+                  component="a"
+                  href={whatsappLink("Hola, me interesa la cobertura completa de evento (foto y video). ¿Tienen disponible mi fecha?")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="contained"
+                  startIcon={<WhatsAppIcon />}
+                  sx={PILL_BUTTON_SX}
+                >
+                  Apartar fecha
+                </Button>
               </Stack>
-              <Typography sx={{ mt: 1.5, color: "text.secondary", lineHeight: 1.65 }}>{service.description}</Typography>
-              <Stack direction="row" sx={{ mt: 2, flexWrap: "wrap", gap: 1 }}>
-                {service.details.map((detail) => (
-                  <Box
-                    key={detail}
-                    component="span"
-                    sx={{ px: 1.25, py: 0.5, border: "1px solid", borderColor: "divider", borderRadius: 999, fontSize: "0.75rem", color: "text.secondary" }}
-                  >
-                    {detail}
-                  </Box>
-                ))}
-              </Stack>
-              {service.price && (
-                <Typography sx={{ mt: 2, fontSize: "0.9375rem", fontWeight: 500 }}>{service.price}</Typography>
-              )}
             </Box>
-          ))}
-        </Box>
+          </Box>
+        )}
+
+        {others.map((service) => (
+          <Box
+            component="article"
+            key={service.id}
+            id={service.id}
+            sx={{
+              mt: { xs: 8, md: 10 },
+              pt: { xs: 6, md: 8 },
+              borderTop: "1px solid",
+              borderColor: "divider",
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1.25fr" },
+              gap: { xs: 3, md: 6 },
+              alignItems: "center",
+            }}
+          >
+            <Box sx={{ order: { xs: 2, md: 1 } }}>
+              <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{service.number}</Typography>
+              <Typography component="h3" sx={{ mt: 1, fontFamily: DISPLAY_FONT, fontSize: { xs: "1.875rem", md: "2.25rem" }, lineHeight: 1.1 }}>
+                {service.title}
+              </Typography>
+              <Typography sx={{ mt: 1.5, color: "text.secondary", lineHeight: 1.65 }}>{service.description}</Typography>
+              <Tags tags={service.tags} />
+              {service.includes && <IncludesList items={service.includes} />}
+              <PriceTag price={service.price} note={service.priceNote} />
+            </Box>
+            <Box sx={{ order: { xs: 1, md: 2 }, maxWidth: { md: 440 }, justifySelf: { md: "end" }, width: "100%" }}>
+              <PhotoPlaceholder {...service.image} />
+            </Box>
+          </Box>
+        ))}
       </Container>
     </Box>
   );
@@ -257,81 +340,179 @@ export function DeliverySection() {
   );
 }
 
+// ---------------------------------------------------------------- photobook
+
+export function PhotobookSection() {
+  return (
+    <Box component="section" id="fotolibro" aria-label="Fotolibro" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
+      <Container maxWidth="lg">
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr" }, gap: { xs: 5, md: 8 }, alignItems: "center" }}>
+          <Box>
+            <Box sx={{ p: { xs: 1, sm: 1.5 }, backgroundColor: "#FFFFFF", border: "1px solid", borderColor: "divider", boxShadow: "0 24px 50px -30px rgba(18,18,18,0.4)", position: "relative" }}>
+              <PhotoPlaceholder {...PHOTOBOOK.image} />
+              {/* book spine */}
+              <Box aria-hidden sx={{ position: "absolute", top: { xs: 8, sm: 12 }, bottom: { xs: 8, sm: 12 }, left: "50%", width: "1px", backgroundColor: "rgba(18,18,18,0.18)" }} />
+            </Box>
+          </Box>
+
+          <Box>
+            <SectionHeading overline="Fotolibro" title={PHOTOBOOK.title} intro={PHOTOBOOK.intro} />
+            <Typography sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: { xs: "2rem", md: "2.5rem" }, lineHeight: 1 }}>
+              {PHOTOBOOK.price}
+            </Typography>
+            <Box component="dl" sx={{ m: 0, mt: 3 }}>
+              {PHOTOBOOK.specs.map((spec) => (
+                <Box key={spec.label} sx={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
+                  <Box component="dt" sx={{ fontSize: "0.875rem", fontWeight: 500 }}>{spec.label}</Box>
+                  <Box component="dd" sx={{ m: 0, fontSize: "0.875rem", color: "text.secondary" }}>{spec.value}</Box>
+                </Box>
+              ))}
+            </Box>
+            <Typography component="h3" sx={{ ...OVERLINE_SX, mt: 4 }}>
+              Cómo se entrega
+            </Typography>
+            <Box component="ol" sx={{ m: 0, mt: 1.5, pl: 2.5, color: "text.secondary", "& li": { py: 0.5, lineHeight: 1.55 } }}>
+              {PHOTOBOOK.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </Box>
+            <Button
+              component="a"
+              href={whatsappLink("Hola, me interesa el fotolibro de 25 × 51 cm. ¿Me dan informes?")}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outlined"
+              color="inherit"
+              sx={{ ...PILL_BUTTON_SX, mt: 4, borderColor: "divider" }}
+            >
+              Pedir mi fotolibro
+            </Button>
+          </Box>
+        </Box>
+      </Container>
+    </Box>
+  );
+}
+
 // ------------------------------------------------------------------- prints
+
+const FRAME_STYLES: Record<FinishId, (content: ReactNode) => ReactNode> = {
+  canvas: (content) => (
+    <Box sx={{ boxShadow: "6px 8px 0 -2px rgba(18,18,18,0.12), 0 18px 40px -24px rgba(18,18,18,0.35)" }}>{content}</Box>
+  ),
+  ingles: (content) => (
+    <Box sx={{ p: { xs: "5px", sm: "8px" }, backgroundColor: "#2B2A28", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.45)" }}>{content}</Box>
+  ),
+  mariaLuisa: (content) => (
+    <Box sx={{ p: { xs: "4px", sm: "6px" }, backgroundColor: "#2B2A28", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.45)" }}>
+      <Box sx={{ p: { xs: "8px", sm: "14px" }, backgroundColor: "#F4F1EA" }}>{content}</Box>
+    </Box>
+  ),
+};
 
 export function PrintsSection() {
   const maxEdge = Math.max(...PRINTS.sizes.map((s) => s.longEdge));
+  const tones = ["sage", "sand", "stone"] as const;
   return (
-    <Box component="section" id="impresos" aria-label="Cuadros impresos" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
+    <Box component="section" id="impresos" aria-label="Cuadros impresos" sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <SectionHeading overline="Impresos" title={PRINTS.title} intro={PRINTS.intro} />
 
-        {/* Frames drawn to scale (3:2) */}
-        <Stack
-          direction="row"
-          spacing={{ xs: 1.5, sm: 3, md: 5 }}
-          sx={{ mt: { xs: 6, md: 8 }, alignItems: "flex-end", justifyContent: "center" }}
-          aria-hidden
-        >
-          {PRINTS.sizes.map((size, i) => (
-            <Box key={size.cm} sx={{ width: `${(size.longEdge / maxEdge) * 30}%`, minWidth: 64 }}>
-              <Box sx={{ p: { xs: "4px", sm: "7px" }, backgroundColor: "#FFFFFF", border: "1px solid", borderColor: "divider", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.35)" }}>
-                <PhotoPlaceholder label={`Preview 3:2`} ratio="3:2" tone={(["sage", "sand", "stone"] as const)[i]!} compact />
+        {/* The three finishes, side by side */}
+        <Box sx={{ mt: { xs: 6, md: 8 }, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: { xs: 5, sm: 3, md: 5 } }}>
+          {PRINTS.finishes.map((finish, i) => (
+            <Box key={finish.id}>
+              <Box sx={{ px: { xs: 4, sm: 1, md: 3 } }} aria-hidden>
+                {FRAME_STYLES[finish.id](<PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />)}
               </Box>
-              <Typography sx={{ mt: 1.5, textAlign: "center", fontSize: { xs: "0.6875rem", sm: "0.75rem" }, whiteSpace: "nowrap", color: "text.secondary" }}>{size.cm}</Typography>
+              <Typography component="h3" sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: "1.5rem" }}>{finish.name}</Typography>
+              <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{finish.detail}</Typography>
+              <Typography sx={{ mt: 1, color: "text.secondary", fontSize: "0.9375rem", lineHeight: 1.6 }}>{finish.text}</Typography>
+              {finish.id === "mariaLuisa" && (
+                <Box sx={{ mt: 2 }}>
+                  <Stack direction="row" spacing={1} aria-label="Paleta de colores para la María Luisa (por definir)">
+                    {PRINTS.matPalette.map((swatch) => (
+                      <Box
+                        key={swatch.name}
+                        title={swatch.name}
+                        sx={{ width: 24, height: 24, borderRadius: "50%", backgroundColor: swatch.hex, border: "1px solid", borderColor: "divider" }}
+                      />
+                    ))}
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
+                    Paleta de colores disponible próximamente.
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          ))}
+        </Box>
+
+        {/* Sizes drawn to scale (3:2) */}
+        <Stack direction="row" spacing={{ xs: 1.5, sm: 3, md: 5 }} sx={{ mt: { xs: 8, md: 10 }, alignItems: "flex-end", justifyContent: "center" }} aria-hidden>
+          {PRINTS.sizes.map((size, i) => (
+            <Box key={size.cm} sx={{ width: `${(size.longEdge / maxEdge) * 26}%`, minWidth: 64 }}>
+              <PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />
+              <Typography sx={{ mt: 1.5, textAlign: "center", fontSize: { xs: "0.75rem", sm: "0.8125rem" }, fontWeight: 500 }}>
+                {size.name}
+              </Typography>
+              <Typography sx={{ textAlign: "center", fontSize: { xs: "0.625rem", sm: "0.75rem" }, whiteSpace: "nowrap", color: "text.secondary" }}>
+                {size.cm}
+              </Typography>
             </Box>
           ))}
         </Stack>
 
-        <Box sx={{ mt: { xs: 6, md: 8 }, border: "1px solid", borderColor: "divider", borderRadius: 2, overflow: "hidden", backgroundColor: "background.paper" }}>
+        {/* Price table: sizes × finishes */}
+        <Box sx={{ mt: { xs: 6, md: 8 }, border: "1px solid", borderColor: "divider", borderRadius: 2, overflow: "hidden", backgroundColor: "background.default" }}>
           <Box
             sx={{
               ...OVERLINE_SX,
               display: "grid",
-              gridTemplateColumns: "1.3fr 1fr 1fr",
-              px: { xs: 2, sm: 3 },
+              gridTemplateColumns: { xs: "1.2fr repeat(3, 1fr)", sm: "1.4fr repeat(3, 1fr)" },
+              gap: 1,
+              px: { xs: 1.5, sm: 3 },
               py: 2,
               borderBottom: "1px solid",
               borderColor: "divider",
-              fontSize: { xs: "0.625rem", sm: "0.6875rem" },
-              letterSpacing: { xs: "0.12em", sm: "0.2em" },
+              fontSize: { xs: "0.5625rem", sm: "0.6875rem" },
+              letterSpacing: { xs: "0.08em", sm: "0.18em" },
             }}
           >
             <span>Medida</span>
-            <span style={{ textAlign: "right" }}>{PRINTS.finishes[0]!.name}</span>
-            <span style={{ textAlign: "right" }}>{PRINTS.finishes[1]!.name}</span>
+            {PRINTS.finishes.map((finish) => (
+              <span key={finish.id} style={{ textAlign: "right" }}>{finish.name}</span>
+            ))}
           </Box>
           {PRINTS.sizes.map((size, i) => (
             <Box
               key={size.cm}
               sx={{
                 display: "grid",
-                gridTemplateColumns: "1.3fr 1fr 1fr",
+                gridTemplateColumns: { xs: "1.2fr repeat(3, 1fr)", sm: "1.4fr repeat(3, 1fr)" },
+                gap: 1,
                 alignItems: "baseline",
-                px: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 3 },
                 py: { xs: 2, sm: 2.5 },
                 borderTop: i === 0 ? "none" : "1px solid",
                 borderColor: "divider",
               }}
             >
               <Box>
-                <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "1.125rem", sm: "1.375rem" } }}>{size.cm}</Typography>
-                <Typography variant="caption" color="text.secondary">{size.inches}</Typography>
+                <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "1.0625rem", sm: "1.375rem" } }}>{size.name}</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: "nowrap" }}>
+                  {size.cm}
+                </Typography>
               </Box>
-              <Typography sx={{ textAlign: "right", fontSize: { xs: "0.9375rem", sm: "1.0625rem" } }}>{size.bastidor}</Typography>
-              <Typography sx={{ textAlign: "right", fontSize: { xs: "0.9375rem", sm: "1.0625rem" } }}>{size.canvas}</Typography>
+              {PRINTS.finishes.map((finish) => (
+                <Typography key={finish.id} sx={{ textAlign: "right", fontSize: { xs: "0.875rem", sm: "1.0625rem" } }}>
+                  {size.prices[finish.id]}
+                </Typography>
+              ))}
             </Box>
           ))}
         </Box>
 
-        <Box sx={{ mt: 4, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 3 }}>
-          {PRINTS.finishes.map((finish) => (
-            <Box key={finish.id}>
-              <Typography component="h3" sx={{ fontWeight: 500 }}>{finish.name}</Typography>
-              <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: "0.9375rem" }}>{finish.text}</Typography>
-            </Box>
-          ))}
-        </Box>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 4, alignItems: { sm: "center" }, justifyContent: "space-between" }}>
           <Typography variant="caption" color="text.secondary">Precios en pesos mexicanos (MXN), proporción 3:2.</Typography>
           <Button
@@ -355,7 +536,7 @@ export function PrintsSection() {
 
 export function AboutSection() {
   return (
-    <Box component="section" id="nosotros" aria-label="Nosotros" sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
+    <Box component="section" id="nosotros" aria-label="Nosotros" sx={{ py: SECTION_PY, borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1.1fr" }, gap: { xs: 6, md: 10 }, alignItems: "start" }}>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: { xs: 1.5, sm: 2 } }}>
@@ -375,18 +556,6 @@ export function AboutSection() {
                 {p}
               </Typography>
             ))}
-
-            <Typography component="h3" sx={{ ...OVERLINE_SX, mt: 6 }}>
-              Equipo profesional
-            </Typography>
-            <Box component="dl" sx={{ m: 0, mt: 2 }}>
-              {ABOUT.gear.map((item) => (
-                <Box key={item.label} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "130px 1fr" }, gap: { xs: 0.25, sm: 2 }, py: 1.5, borderTop: "1px solid", borderColor: "divider" }}>
-                  <Box component="dt" sx={{ fontSize: "0.875rem", fontWeight: 500 }}>{item.label}</Box>
-                  <Box component="dd" sx={{ m: 0, fontSize: "0.875rem", color: "text.secondary" }}>{item.value}</Box>
-                </Box>
-              ))}
-            </Box>
           </Box>
         </Box>
       </Container>

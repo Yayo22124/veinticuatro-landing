@@ -1,4 +1,4 @@
-import { FAQ, PRINTS, SERVICES, STUDIO } from "@/content/landing";
+import { FAQ, PHOTOBOOK, PRINTS, SERVICES, STUDIO } from "@/content/landing";
 import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 
@@ -43,9 +43,8 @@ export function buildLandingJsonLd(description: string) {
           "Fotografía de XV años",
           "Videografía de eventos",
           "Sesiones de retrato y familia",
-          "Fotografía de producto",
-          "Reels para negocios",
-          "Fotografía y video con dron",
+          "Fotolibros",
+          "Cuadros impresos",
         ],
         sameAs: [STUDIO_SOCIAL_LINKS.instagram, STUDIO_SOCIAL_LINKS.facebook],
         contactPoint: {
@@ -58,34 +57,36 @@ export function buildLandingJsonLd(description: string) {
         },
         hasOfferCatalog: {
           "@type": "OfferCatalog",
-          name: "Servicios y cuadros impresos",
+          name: "Servicios, fotolibros y cuadros impresos",
           itemListElement: [
             ...SERVICES.map((service) => ({
               "@type": "Offer",
+              ...(service.price ? { price: toNumber(service.price), priceCurrency: "MXN" } : {}),
               itemOffered: {
                 "@type": "Service",
                 name: service.title,
-                description: service.description,
+                description: [service.description, ...(service.includes ?? [])].join(" "),
                 areaServed: "Huauchinango y Necaxa, Puebla",
               },
-              ...(service.id === "retratos"
-                ? {
-                    priceSpecification: {
-                      "@type": "PriceSpecification",
-                      minPrice: 1500,
-                      priceCurrency: "MXN",
-                    },
-                  }
-                : {}),
             })),
+            {
+              "@type": "Offer",
+              price: toNumber(PHOTOBOOK.price),
+              priceCurrency: "MXN",
+              itemOffered: {
+                "@type": "Product",
+                name: "Fotolibro 25 × 51 cm",
+                description: PHOTOBOOK.specs.map((spec) => `${spec.label}: ${spec.value}`).join(". "),
+              },
+            },
             ...PRINTS.sizes.flatMap((size) =>
-              (["bastidor", "canvas"] as const).map((finish) => ({
+              PRINTS.finishes.map((finish) => ({
                 "@type": "Offer",
-                price: toNumber(size[finish]),
+                price: toNumber(size.prices[finish.id]),
                 priceCurrency: "MXN",
                 itemOffered: {
                   "@type": "Product",
-                  name: `Cuadro ${finish === "bastidor" ? "bastidor inglés" : "canvas en lienzo"} ${size.cm}`,
+                  name: `Cuadro ${finish.name} ${size.name.toLowerCase()} ${size.cm}`,
                 },
               })),
             ),
