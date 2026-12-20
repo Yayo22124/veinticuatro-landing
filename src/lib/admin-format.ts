@@ -16,8 +16,8 @@ export const STATUS_COLORS: Record<EventStatus, "default" | "success" | "warning
 
 export const EXTENSION_LABELS: Record<0 | 6 | 12, string> = {
   0: "Sin extensión (3 meses incluidos)",
-  6: "+6 meses ($499 MXN)",
-  12: "+1 año ($899 MXN)",
+  6: "+6 meses ($150 MXN)",
+  12: "+1 año ($250 MXN)",
 };
 
 const dateFormatter = new Intl.DateTimeFormat("es-MX", {
