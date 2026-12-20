@@ -5,7 +5,6 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AcceptInviteForm } from "@/components/dashboard/AcceptInviteForm";
 import { publicApiFetch } from "@/lib/admin-api";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
@@ -51,7 +50,7 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
               <Alert severity="error">
                 Este enlace de invitación no es válido, ya se usó o venció. Pide al sysadmin que te envíe uno nuevo.
               </Alert>
-              <Button component={Link} href="/dashboard/login" variant="outlined">
+              <Button href="/dashboard/login" variant="outlined">
                 Ir a iniciar sesión
               </Button>
             </>
