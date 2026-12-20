@@ -72,6 +72,8 @@ export interface EventInput {
   legacy?: boolean;
   clientName?: string | null;
   clientEmail?: string | null;
+  coverLandscapeAssetId?: string | null;
+  coverPortraitAssetId?: string | null;
 }
 
 export async function createEventAction(input: EventInput): Promise<ActionResult<AdminEvent>> {
@@ -209,6 +211,23 @@ export async function confirmAssetsAction(
       method: "POST",
       body: JSON.stringify({ eventId, items }),
     });
+    revalidatePath(`/dashboard/events/${eventId}`);
+    revalidatePath("/dashboard");
+    return { ok: true, data: result };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function deleteAssetsAction(
+  eventId: string,
+  assetIds: string[],
+): Promise<ActionResult<{ deleted: number; removedBytes: number }>> {
+  try {
+    const result = await adminFetch<{ deleted: number; removedBytes: number }>(
+      `/api/admin/events/${encodeURIComponent(eventId)}/assets/delete`,
+      { method: "POST", body: JSON.stringify({ assetIds }) },
+    );
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath("/dashboard");
     return { ok: true, data: result };

@@ -37,6 +37,7 @@ import {
 } from "@/app/dashboard/actions";
 import { BatchUploader } from "@/components/dashboard/BatchUploader";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
+import { PhotoManager } from "@/components/dashboard/PhotoManager";
 import type { AdminAsset, AdminEvent, UserRole } from "@/lib/admin-api";
 import {
   EXTENSION_LABELS,
@@ -94,6 +95,8 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
 
   const isLegacy = event.layout === "legacy";
   const days = event.daysLeft;
+  const photos = assets.filter((a) => a.kind === "photo");
+  const otherFiles = assets.filter((a) => a.kind !== "photo");
   const canPurgeLegacy = isLegacy && role === "sysadmin";
   const deleteReady = deleteText === event.slug && (!purgeLegacy || purgeAcknowledged);
 
@@ -286,11 +289,14 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
         )}
       </Paper>
 
+      <PhotoManager event={event} photos={photos} role={role} />
+
+      {otherFiles.length > 0 && (
       <TableContainer component={Paper} elevation={0}>
-        <Table size="small" aria-label="Archivos">
+        <Table size="small" aria-label="Videos y otros archivos">
           <TableHead>
             <TableRow>
-              <TableCell>Archivo ({assets.length})</TableCell>
+              <TableCell>Videos y otros archivos ({otherFiles.length})</TableCell>
               <TableCell>Tipo</TableCell>
               <TableCell align="right">Tamaño</TableCell>
               <TableCell align="right">Descargas</TableCell>
@@ -298,26 +304,12 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
             </TableRow>
           </TableHead>
           <TableBody>
-            {assets.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5}>
-                  <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
-                    Sin archivos registrados.{isLegacy ? " Usa “Importar y corregir” para registrar los existentes." : ""}
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            )}
-            {assets.map((asset) => (
+            {otherFiles.map((asset) => (
               <TableRow key={asset.id} hover>
                 <TableCell>
                   <Typography variant="body2" noWrap sx={{ maxWidth: 380 }}>
                     {asset.fileName}
                   </Typography>
-                  {asset.kind === "photo" && !asset.previewKey && (
-                    <Typography variant="caption" color="warning.main">
-                      Sin WebP: no aparece en la galería
-                    </Typography>
-                  )}
                 </TableCell>
                 <TableCell>{KIND_LABELS[asset.kind]}</TableCell>
                 <TableCell align="right">{formatStorage(asset.originalBytes + asset.previewBytes)}</TableCell>
@@ -328,7 +320,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
                       <IconButton
                         size="small"
                         aria-label={`Borrar ${asset.fileName}`}
-                        disabled={isPending}
+                        disabled={isPending || (isLegacy && role !== "sysadmin")}
                         onClick={() => removeAsset(asset)}
                       >
                         <DeleteOutlineIcon fontSize="small" />
@@ -341,6 +333,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
 
       <Paper elevation={0} sx={{ p: 3, borderColor: "error.light" }}>
         <Typography variant="h6" component="h2" color="error">

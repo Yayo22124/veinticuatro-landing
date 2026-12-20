@@ -25,6 +25,8 @@ export interface AdminEvent {
   clientEmail: string | null;
   lastNotifiedStage: "7d" | "1d" | "expired" | null;
   deleteAlertSentAt: string | null;
+  coverLandscapeAssetId: string | null;
+  coverPortraitAssetId: string | null;
   hasPin: boolean;
   storagePrefix: string;
   layout: "legacy" | "v2";
@@ -73,6 +75,8 @@ export interface AdminAsset {
   height: number | null;
   downloadCount: number;
   createdAt: string;
+  /** Short-lived signed URL of the WebP preview (photos only). */
+  previewUrl: string | null;
 }
 
 export class AdminApiError extends Error {
