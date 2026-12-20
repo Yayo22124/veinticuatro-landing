@@ -14,7 +14,7 @@ import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   logoutGalleryAction,
@@ -27,6 +27,7 @@ import { GalleryShareMenu } from "@/components/gallery/GalleryShareMenu";
 import { GalleryTabs } from "@/components/gallery/GalleryTabs";
 import { GalleryVideosSection } from "@/components/gallery/GalleryVideosSection";
 import { formatBytes, formatGalleryTitle } from "@/lib/format";
+import { trackGalleryView } from "@/lib/tracking";
 import type { GalleryContents } from "@/lib/r2-service";
 import { OUTLINED_ICON_BUTTON_SX } from "@/theme/styles";
 
@@ -53,6 +54,10 @@ export function GalleryView({ contents }: GalleryViewProps) {
     severity: "info",
     message: "",
   });
+
+  useEffect(() => {
+    trackGalleryView(contents.slug);
+  }, [contents.slug]);
 
   const notify = useCallback(
     (

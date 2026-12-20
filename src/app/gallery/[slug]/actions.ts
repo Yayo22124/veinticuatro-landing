@@ -6,6 +6,8 @@ import {
   isGalleryAuthenticated,
   verifyGalleryPinAndSetSession,
 } from "@/lib/auth";
+import { buildApiDownloadUrl, isDownloadViaApiEnabled } from "@/lib/api";
+import { resolveGallery } from "@/lib/gallery-source";
 import {
   createDownloadPresignedUrl,
   isAllowedDownloadKey,
@@ -52,11 +54,24 @@ export async function requestDownloadUrlAction(
       return { ok: false, errorCode: "unauthorized" };
     }
 
-    if (!isAllowedDownloadKey(slug, key)) {
+    const source = await resolveGallery(slug);
+    if (!source || !isAllowedDownloadKey(source, key)) {
       return { ok: false, errorCode: "invalid_key" };
     }
 
-    return { ok: true, ...(await createDownloadPresignedUrl(slug, key)) };
+    const direct = await createDownloadPresignedUrl(source, key);
+
+    // Optional: route through the Worker so the download is recorded in D1.
+    // The Worker redirects to an equivalent presigned R2 URL.
+    if (isDownloadViaApiEnabled()) {
+      try {
+        return { ok: true, url: buildApiDownloadUrl(key), fileName: direct.fileName };
+      } catch {
+        // Fall back to the direct link: a download must never fail here.
+      }
+    }
+
+    return { ok: true, ...direct };
   } catch {
     return { ok: false, errorCode: "unexpected" };
   }
