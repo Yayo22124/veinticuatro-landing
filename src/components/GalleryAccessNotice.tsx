@@ -35,7 +35,8 @@ const HOME_OVERLINE_SX: SxProps<Theme> = {
   mb: 1.5,
 };
 
-export default async function HomePage() {
+/** Private-gallery notice: shown only for /gallery and invalid gallery links. */
+export async function GalleryAccessNotice() {
   const intl = await getServerIntl();
   const brand = intl.formatMessage({ id: "home.brand" });
   const title = intl.formatMessage({ id: "home.title" });
