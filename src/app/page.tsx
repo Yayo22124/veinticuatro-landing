@@ -14,7 +14,8 @@ import {
   ServicesSection,
 } from "@/components/landing/LandingSections";
 import { STUDIO } from "@/content/landing";
-import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
+import { OG_IMAGE } from "@/lib/site";
+import { buildLandingJsonLd } from "@/lib/structured-data";
 
 const display = Fraunces({
   subsets: ["latin"],
@@ -24,44 +25,71 @@ const display = Fraunces({
   variable: "--font-display",
 });
 
-const TITLE = "veinticuatro studio — Fotografía y video en Huauchinango y Necaxa, Puebla";
+// ≤ 60 chars title / ≤ 160 chars description (Google truncation limits).
+const TITLE = "Fotógrafo y videógrafo en Huauchinango | veinticuatro studio";
 const DESCRIPTION =
-  "Estudio de fotografía y videografía en Huauchinango y Necaxa, Puebla. Bodas, XV años, retratos y familia, contenido comercial, reels y tomas aéreas con dron. Entrega en galería privada en línea.";
+  "Fotografía y video profesional en Huauchinango y Necaxa, Puebla: bodas, XV años, retratos, reels para negocios y dron. Galería privada en línea.";
+const SOCIAL_TITLE = "veinticuatro studio — Fotografía y video en Huauchinango y Necaxa";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
+  applicationName: STUDIO.name,
+  keywords: [
+    "fotógrafo Huauchinango",
+    "fotografía Huauchinango",
+    "videógrafo Huauchinango",
+    "fotógrafo Necaxa",
+    "fotógrafo de bodas Puebla",
+    "fotografía XV años Huauchinango",
+    "sesión de fotos familiar",
+    "fotografía de producto",
+    "reels para negocios",
+    "fotografía con dron Puebla",
+    "cuadros canvas",
+    "veinticuatro studio",
+    "24 studio",
+  ],
+  authors: STUDIO.team.map((name) => ({ name })),
+  creator: STUDIO.name,
+  publisher: STUDIO.name,
+  category: "photography",
+  alternates: { canonical: "/" },
   // The root layout is noindex (private galleries); the public landing is not.
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
   openGraph: {
-    title: TITLE,
+    title: SOCIAL_TITLE,
     description: DESCRIPTION,
+    url: "/",
     type: "website",
     locale: "es_MX",
     siteName: STUDIO.name,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    // Square logo: "summary" renders it uncropped.
+    card: "summary",
+    title: SOCIAL_TITLE,
+    description: DESCRIPTION,
+    images: [{ url: OG_IMAGE.url, alt: OG_IMAGE.alt }],
+  },
+  formatDetection: { telephone: false },
+  other: {
+    "geo.region": "MX-PUE",
+    "geo.placename": "Huauchinango, Puebla",
   },
 };
 
-const JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: STUDIO.name,
-  description: DESCRIPTION,
-  telephone: STUDIO_SOCIAL_LINKS.whatsappDisplay,
-  areaServed: ["Huauchinango", "Necaxa", "Puebla"],
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Huauchinango",
-    addressRegion: "Puebla",
-    addressCountry: "MX",
-  },
-  sameAs: [STUDIO_SOCIAL_LINKS.instagram, STUDIO_SOCIAL_LINKS.facebook],
-};
+const JSON_LD = buildLandingJsonLd(DESCRIPTION);
 
 export default function HomePage() {
   return (
     <Box className={display.variable} sx={{ minHeight: "100dvh", backgroundColor: "background.default" }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <LandingNavbar />
       <Box component="main">
         <HeroSection />
