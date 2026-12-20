@@ -1,4 +1,9 @@
-import type { EventStatus } from "@/lib/admin-api";
+import type { EventStatus, UserRole } from "@/lib/admin-api";
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  sysadmin: "Sysadmin",
+  admin: "Admin",
+};
 
 export const STATUS_LABELS: Record<EventStatus, string> = {
   draft: "Borrador",

@@ -14,8 +14,8 @@ import { loginAction, type LoginState } from "@/app/dashboard/actions";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 const ERRORS: Record<string, string> = {
-  missing_password: "Escribe la contraseña.",
-  invalid_credentials: "Contraseña incorrecta.",
+  missing_fields: "Escribe tu correo y contraseña.",
+  invalid_credentials: "Correo o contraseña incorrectos.",
   api_unreachable: "No se pudo contactar la API. Revisa NEXT_PUBLIC_API_URL.",
   api_error: "La API respondió con un error. Intenta de nuevo.",
 };
@@ -55,11 +55,20 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
           {state.error && <Alert severity="error">{ERRORS[state.error] ?? "Error inesperado."}</Alert>}
 
           <TextField
+            name="email"
+            type="email"
+            label="Correo"
+            autoComplete="email"
+            autoFocus
+            required
+            fullWidth
+            disabled={!apiConfigured || isPending}
+          />
+          <TextField
             name="password"
             type="password"
             label="Contraseña"
             autoComplete="current-password"
-            autoFocus
             required
             fullWidth
             disabled={!apiConfigured || isPending}

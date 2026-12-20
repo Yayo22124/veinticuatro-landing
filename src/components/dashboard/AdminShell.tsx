@@ -6,9 +6,12 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { logoutAction } from "@/app/dashboard/actions";
+import { getCurrentUser } from "@/lib/admin-api";
+import { ROLE_LABELS } from "@/lib/admin-format";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export async function AdminShell({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
   return (
     <Box sx={{ minHeight: "100dvh", backgroundColor: "background.default" }}>
       <Box
@@ -25,11 +28,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 Admin
               </Typography>
             </Link>
-            <form action={logoutAction}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+              <Box sx={{ textAlign: "right", display: { xs: "none", sm: "block" } }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {user.name ?? user.email}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {ROLE_LABELS[user.role]}
+                </Typography>
+              </Box>
+              <form action={logoutAction}>
               <Button type="submit" size="small" variant="outlined" color="inherit">
                 Cerrar sesión
               </Button>
-            </form>
+              </form>
+            </Stack>
           </Stack>
         </Container>
       </Box>

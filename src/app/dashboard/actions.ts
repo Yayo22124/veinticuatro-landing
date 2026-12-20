@@ -29,16 +29,17 @@ function failure(error: unknown): { ok: false; error: string } {
 export type LoginState = { ok: boolean; error?: string };
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const email = formData.get("email");
   const password = formData.get("password");
-  if (typeof password !== "string" || password.length === 0) {
-    return { ok: false, error: "missing_password" };
+  if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
+    return { ok: false, error: "missing_fields" };
   }
 
   let res: Response;
   try {
-    res = await publicApiFetch("/api/admin/login", {
+    res = await publicApiFetch("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ email: email.trim(), password }),
     });
   } catch {
     return { ok: false, error: "api_unreachable" };

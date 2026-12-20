@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getApiBaseUrl } from "@/lib/api";
 
 export const ADMIN_COOKIE = "v24_admin";
@@ -27,6 +28,18 @@ export interface AdminEvent {
   createdAt: string;
   updatedAt: string;
   assetCount?: number;
+}
+
+export type UserRole = "sysadmin" | "admin";
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string | null;
+  role: UserRole;
+  status: "active" | "disabled";
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
 export interface AdminAsset {
@@ -114,3 +127,9 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
   }
   return body as T;
 }
+
+/** Signed-in user for this request (deduplicated across server components). */
+export const getCurrentUser = cache(async (): Promise<AdminUser> => {
+  const { user } = await adminFetch<{ user: AdminUser }>("/api/auth/me");
+  return user;
+});
