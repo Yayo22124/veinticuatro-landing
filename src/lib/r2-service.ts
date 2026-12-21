@@ -300,6 +300,25 @@ export async function getGalleryContents(
   };
 }
 
+/** SigV4 maximum: WhatsApp downloads the preview once, when the link is shared. */
+const SHARE_PREVIEW_TTL_SECONDS = 60 * 60 * 24 * 7;
+
+/**
+ * Signed URL of the portrait cover chosen in the dashboard (its registered
+ * WebP), used as the link preview when the gallery URL is shared. Only this
+ * one image becomes viewable without the PIN.
+ */
+export async function getSharePreviewUrl(source: GallerySource): Promise<string | null> {
+  const key = source.coverKeys?.portrait;
+  if (!key || !key.startsWith(source.prefix) || !r2KeySchema.safeParse(key).success) {
+    return null;
+  }
+  return signGetObjectUrl(key, SHARE_PREVIEW_TTL_SECONDS, {
+    ResponseContentType: "image/webp",
+    ResponseCacheControl: `public, max-age=${SHARE_PREVIEW_TTL_SECONDS}`,
+  });
+}
+
 export async function createDownloadPresignedUrl(
   source: GallerySource,
   key: string,

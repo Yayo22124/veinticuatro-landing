@@ -10,7 +10,7 @@ import { esMessages } from "@/i18n/messages/es";
 import { isGalleryAuthenticated } from "@/lib/auth";
 import { formatGalleryTitle } from "@/lib/format";
 import { resolveGallery } from "@/lib/gallery-source";
-import { getGalleryContents, type GalleryTab } from "@/lib/r2-service";
+import { getGalleryContents, getSharePreviewUrl, type GalleryTab } from "@/lib/r2-service";
 import { slugSchema } from "@/lib/validation";
 
 interface GalleryPageProps {
@@ -56,7 +56,11 @@ export async function generateMetadata({
   const origin = host ? `${protocol}://${host}` : undefined;
   const title = `${formatGalleryTitle(slug)} — ${esMessages["home.brand"]}`;
   const description = esMessages["app.description"];
-  const ogImageUrl = await resolvePublicCoverUrl(slug, origin);
+  // 1) Portrait cover chosen in the dashboard (active galleries only).
+  // 2) Static /covers/{slug}.* file (e.g. xv-aime), exactly as before.
+  const source = await resolveGallery(slug).catch(() => null);
+  const portraitPreviewUrl = source ? await getSharePreviewUrl(source).catch(() => null) : null;
+  const ogImageUrl = portraitPreviewUrl ?? (await resolvePublicCoverUrl(slug, origin));
 
   return {
     title,
@@ -71,18 +75,16 @@ export async function generateMetadata({
       ...(ogImageUrl
         ? {
           images: [
-            {
-              url: ogImageUrl,
-              width: 1200,
-              height: 630,
-              alt: title,
-            },
+            portraitPreviewUrl
+              ? { url: portraitPreviewUrl, type: "image/webp", alt: title }
+              : { url: ogImageUrl, width: 1200, height: 630, alt: title },
           ],
         }
         : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      // A portrait image fits the small square card better than the wide one.
+      card: portraitPreviewUrl ? "summary" : "summary_large_image",
       title,
       description,
       ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
