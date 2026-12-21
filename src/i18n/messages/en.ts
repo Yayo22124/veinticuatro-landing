@@ -1,3 +1,4 @@
+import { dashboardEn } from "./dashboard";
 import type { Messages } from "./es";
 
 export const enMessages: Messages = {
@@ -61,4 +62,5 @@ export const enMessages: Messages = {
   "gallery.loadingMore": "Loading more photos...",
   "footer.followUs": "Connect with us",
   "footer.rights": "veinticuatro studio · Private Delivery",
+  ...dashboardEn,
 };

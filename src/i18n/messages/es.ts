@@ -1,3 +1,5 @@
+import { dashboardEs } from "./dashboard";
+
 export const esMessages = {
   "app.title": "veinticuatro studio — Entrega Privada",
   "app.description":
@@ -59,6 +61,7 @@ export const esMessages = {
   "gallery.loadingMore": "Cargando más fotografías...",
   "footer.followUs": "Conecta con nosotros",
   "footer.rights": "veinticuatro studio · Entrega Privada",
+  ...dashboardEs,
 } as const;
 
 export type MessageKey = keyof typeof esMessages;
