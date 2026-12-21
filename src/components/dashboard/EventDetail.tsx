@@ -39,26 +39,8 @@ import { BatchUploader } from "@/components/dashboard/BatchUploader";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import { PhotoManager } from "@/components/dashboard/PhotoManager";
 import type { AdminAsset, AdminEvent, UserRole } from "@/lib/admin-api";
-import {
-  EXTENSION_LABELS,
-  formatDate,
-  formatStorage,
-  LIFECYCLE_COLORS,
-  LIFECYCLE_LABELS,
-} from "@/lib/admin-format";
-
-const DELETE_ERRORS: Record<string, string> = {
-  confirmation_required: "Escribe el slug exacto para confirmar.",
-  legacy_purge_requires_sysadmin: "Solo el sysadmin puede borrar los archivos de una galería legacy.",
-  unexpected_storage_prefix: "La carpeta del evento no coincide con la esperada; no se borró nada.",
-};
-
-const KIND_LABELS: Record<AdminAsset["kind"], string> = {
-  photo: "Foto",
-  video: "Video",
-  zip: "ZIP",
-  file: "Archivo",
-};
+import { formatStorage, LIFECYCLE_COLORS } from "@/lib/admin-format";
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -84,6 +66,7 @@ interface EventDetailProps {
 
 export function EventDetail({ event, assets, role }: EventDetailProps) {
   const router = useRouter();
+  const { intl, t, error: errorText, date, number, lifecycle, extension, daysLeft } = useDashboardIntl();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
@@ -111,21 +94,21 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
     startTransition(async () => {
       const result = await reconcileEventAction(event.id, apply);
       if (!result.ok) {
-        setMessage({ severity: "error", text: `Reconciliación falló: ${result.error}` });
+        setMessage({ severity: "error", text: t("dash.event.reconcile.failed", { code: result.error }) });
         return;
       }
       setReport(result.data);
       if (apply) {
-        setMessage({ severity: "success", text: `Importados ${result.data.imported} archivos y bytes actualizados.` });
+        setMessage({ severity: "success", text: t("dash.event.reconcile.imported", { count: number(result.data.imported) }) });
         router.refresh();
       }
     });
 
   const removeAsset = (asset: AdminAsset) => {
-    if (!window.confirm(`¿Borrar "${asset.fileName}" de R2? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(t("dash.event.files.confirmDelete", { name: asset.fileName }))) return;
     startTransition(async () => {
       const result = await deleteAssetAction(event.id, asset.id);
-      if (!result.ok) setMessage({ severity: "error", text: `No se pudo borrar: ${result.error}` });
+      if (!result.ok) setMessage({ severity: "error", text: t("dash.event.files.deleteFailed", { code: result.error }) });
       router.refresh();
     });
   };
@@ -134,10 +117,10 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
     startTransition(async () => {
       const result = await updateEventAction(event.id, { status: "active" });
       if (!result.ok) {
-        setMessage({ severity: "error", text: `No se pudo publicar: ${result.error}` });
+        setMessage({ severity: "error", text: t("dash.event.publishFailed", { code: result.error }) });
         return;
       }
-      setMessage({ severity: "success", text: "Galería publicada: el cliente ya puede entrar con su PIN." });
+      setMessage({ severity: "success", text: t("dash.event.published") });
       router.refresh();
     });
 
@@ -149,7 +132,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
       });
       if (result && !result.ok) {
         closeDelete();
-        setMessage({ severity: "error", text: DELETE_ERRORS[result.error] ?? `No se pudo borrar: ${result.error}` });
+        setMessage({ severity: "error", text: errorText("dash.event.delete", result.error, "dash.event.delete.failed") });
       }
     });
 
@@ -157,7 +140,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
     <Stack spacing={3}>
       <div>
         <Button component={Link} href="/dashboard" startIcon={<ArrowBackIcon />} size="small" color="inherit">
-          Eventos
+          {t("dash.event.back")}
         </Button>
         <Stack direction="row" sx={{ mt: 1, gap: 2, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
           <div>
@@ -168,12 +151,12 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
               <Chip
                 size="small"
                 variant="outlined"
-                label={LIFECYCLE_LABELS[event.lifecycle]}
+                label={lifecycle(event.lifecycle)}
                 color={LIFECYCLE_COLORS[event.lifecycle]}
               />
               {isLegacy && <Chip size="small" label="legacy" variant="outlined" />}
               <Typography variant="body2" color="text.secondary">
-                {formatDate(event.eventDate)} · {event.storagePrefix}
+                {date(event.eventDate)} · {event.storagePrefix}
               </Typography>
             </Stack>
           </div>
@@ -186,10 +169,10 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
               endIcon={<OpenInNewIcon fontSize="small" />}
               color="inherit"
             >
-              Ver galería
+              {t("dash.event.viewGallery")}
             </Button>
             <Button variant="outlined" onClick={() => setEditing(true)}>
-              Editar
+              {t("dash.event.edit")}
             </Button>
           </Stack>
         </Stack>
@@ -205,56 +188,59 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
           severity="warning"
           action={
             <Button color="inherit" size="small" onClick={publish} disabled={isPending || !event.hasPin}>
-              Publicar
+              {t("dash.event.publish")}
             </Button>
           }
         >
-          Borrador: la galería no es visible para el cliente (ni en “Ver galería”) hasta que la publiques.
-          {!event.hasPin && " Primero asígnale un PIN en “Editar”."}
+          {t("dash.event.draftNotice")}
+          {!event.hasPin && t("dash.event.draftNeedsPin")}
         </Alert>
       )}
       {event.lifecycle === "expired_pending_delete" && (
         <Alert severity="error">
-          Este evento venció el {formatDate(event.expiresAt)} y espera borrado manual. Si el cliente pagó una
-          extensión, edítalo para extender su vigencia; si no, elimínalo al final de esta página.
+          {t("dash.event.expiredNotice", { date: date(event.expiresAt) })}
         </Alert>
       )}
       {event.lifecycle === "expiring" && (
         <Alert severity="warning">
-          Vence {days === 1 ? "mañana" : `en ${days} días`}.{" "}
+          {t("dash.event.expiringNotice", { when: daysLeft(days) })}{" "}
           {event.clientEmail
-            ? `El cliente recibe avisos automáticos en ${event.clientEmail}.`
-            : "Agrega el correo del cliente para que reciba los avisos automáticos."}
+            ? t("dash.event.clientNotified", { email: event.clientEmail })
+            : t("dash.event.addClientEmail")}
         </Alert>
       )}
       {isLegacy && (
         <Alert severity="info">
-          Galería legacy: sigue leyendo su carpeta original <code>{event.storagePrefix}</code>. Si su slug está en{" "}
-          <code>GALLERY_PINS</code>, el PIN y el acceso se controlan desde Vercel. Borrar este evento solo lo quita de
-          D1; sus archivos en R2 se conservan salvo que el sysadmin elija purgarlos.
+          {intl.formatMessage(
+            { id: "dash.event.legacyNotice" },
+            {
+              prefix: <code key="prefix">{event.storagePrefix}</code>,
+              pins: <code key="pins">GALLERY_PINS</code>,
+            },
+          )}
         </Alert>
       )}
       {!event.hasPin && !isLegacy && (
-        <Alert severity="warning">Este evento no tiene PIN: el cliente no podrá entrar. Asígnalo en “Editar”.</Alert>
+        <Alert severity="warning">{t("dash.event.noPinNotice")}</Alert>
       )}
 
       <Stack direction="row" sx={{ gap: 2, flexWrap: "wrap" }}>
         <Stat
-          label="Consumo en R2"
+          label={t("dash.event.stat.storage")}
           value={formatStorage(event.totalBytes)}
-          hint={`de ${formatStorage(event.quotaBytes)}`}
+          hint={t("dash.event.stat.storageOf", { total: formatStorage(event.quotaBytes) })}
         />
-        <Stat label="Visitas" value={event.viewCount.toLocaleString("es-MX")} hint="únicas por día" />
-        <Stat label="Descargas" value={event.downloadCount.toLocaleString("es-MX")} />
+        <Stat label={t("dash.event.stat.views")} value={number(event.viewCount)} hint={t("dash.event.stat.viewsHint")} />
+        <Stat label={t("dash.event.stat.downloads")} value={number(event.downloadCount)} />
         <Stat
-          label="Cliente"
+          label={t("dash.event.stat.client")}
           value={event.clientName ?? "—"}
-          hint={event.clientEmail ?? "sin correo para avisos"}
+          hint={event.clientEmail ?? t("dash.event.stat.noEmail")}
         />
         <Stat
-          label="Expira"
-          value={formatDate(event.expiresAt)}
-          hint={`${days > 1 ? `en ${days} días` : days === 1 ? "mañana" : "vencido"} · ${EXTENSION_LABELS[event.extensionMonths]}`}
+          label={t("dash.event.stat.expires")}
+          value={date(event.expiresAt)}
+          hint={`${daysLeft(days)} · ${extension(event.extensionMonths)}`}
         />
       </Stack>
 
@@ -264,27 +250,31 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
           <div>
             <Typography variant="h6" component="h2">
-              Reconciliar con R2
+              {t("dash.event.reconcile.title")}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Compara D1 con el contenido real del bucket. “Importar” registra archivos faltantes (p. ej. galerías
-              legacy) y corrige el consumo. Nunca borra nada.
+              {t("dash.event.reconcile.text")}
             </Typography>
           </div>
           <Stack direction="row" spacing={1}>
             <Button disabled={isPending} onClick={() => reconcile(false)}>
-              Comparar
+              {t("dash.event.reconcile.compare")}
             </Button>
             <Button variant="outlined" disabled={isPending} onClick={() => reconcile(true)}>
-              Importar y corregir
+              {t("dash.event.reconcile.apply")}
             </Button>
           </Stack>
         </Stack>
         {report && (
           <Typography variant="body2" sx={{ mt: 2 }}>
-            R2: {report.r2ObjectCount} objetos, {formatStorage(report.r2TotalBytes)} · D1:{" "}
-            {report.d1AssetCount} archivos, {formatStorage(report.d1TotalBytes)} · Sin registrar en D1:{" "}
-            {report.missingInD1} · En D1 pero no en R2: {report.missingInR2.length}
+            {t("dash.event.reconcile.report", {
+              r2Count: number(report.r2ObjectCount),
+              r2Bytes: formatStorage(report.r2TotalBytes),
+              d1Count: number(report.d1AssetCount),
+              d1Bytes: formatStorage(report.d1TotalBytes),
+              missingInD1: number(report.missingInD1),
+              missingInR2: number(report.missingInR2.length),
+            })}
           </Typography>
         )}
       </Paper>
@@ -293,13 +283,13 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
 
       {otherFiles.length > 0 && (
       <TableContainer component={Paper} elevation={0}>
-        <Table size="small" aria-label="Videos y otros archivos">
+        <Table size="small" aria-label={t("dash.event.files.label")}>
           <TableHead>
             <TableRow>
-              <TableCell>Videos y otros archivos ({otherFiles.length})</TableCell>
-              <TableCell>Tipo</TableCell>
-              <TableCell align="right">Tamaño</TableCell>
-              <TableCell align="right">Descargas</TableCell>
+              <TableCell>{t("dash.event.files.title", { count: otherFiles.length })}</TableCell>
+              <TableCell>{t("dash.event.files.type")}</TableCell>
+              <TableCell align="right">{t("dash.event.files.size")}</TableCell>
+              <TableCell align="right">{t("dash.event.files.downloads")}</TableCell>
               <TableCell align="right" />
             </TableRow>
           </TableHead>
@@ -311,15 +301,15 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
                     {asset.fileName}
                   </Typography>
                 </TableCell>
-                <TableCell>{KIND_LABELS[asset.kind]}</TableCell>
+                <TableCell>{t(`dash.event.kind.${asset.kind}`)}</TableCell>
                 <TableCell align="right">{formatStorage(asset.originalBytes + asset.previewBytes)}</TableCell>
                 <TableCell align="right">{asset.downloadCount}</TableCell>
                 <TableCell align="right">
-                  <Tooltip title="Borrar de R2">
+                  <Tooltip title={t("dash.event.files.deleteTooltip")}>
                     <span>
                       <IconButton
                         size="small"
-                        aria-label={`Borrar ${asset.fileName}`}
+                        aria-label={t("dash.event.files.deleteAria", { name: asset.fileName })}
                         disabled={isPending || (isLegacy && role !== "sysadmin")}
                         onClick={() => removeAsset(asset)}
                       >
@@ -337,35 +327,38 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
 
       <Paper elevation={0} sx={{ p: 3, borderColor: "error.light" }}>
         <Typography variant="h6" component="h2" color="error">
-          Eliminar evento
+          {t("dash.event.delete.title")}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           {isLegacy
-            ? "Quita el evento de D1 (métricas incluidas). Por defecto los archivos legacy en R2 se conservan."
-            : "Borra el evento, sus métricas y TODOS sus archivos en R2."}
+            ? t("dash.event.delete.legacyText")
+            : t("dash.event.delete.text")}
         </Typography>
         <Button color="error" variant="outlined" onClick={() => setConfirmDelete(true)}>
-          Eliminar evento
+          {t("dash.event.delete.title")}
         </Button>
       </Paper>
 
       {editing && <EventFormDialog open onClose={() => setEditing(false)} event={event} />}
 
       <Dialog open={confirmDelete} onClose={isPending ? undefined : closeDelete} fullWidth maxWidth="xs">
-        <DialogTitle>¿Eliminar “{event.title}”?</DialogTitle>
+        <DialogTitle>{t("dash.event.delete.confirmTitle", { title: event.title })}</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
             {isLegacy && !purgeLegacy
-              ? "Se quitará el registro y sus métricas. Los archivos en R2 se conservan."
-              : "Se borrarán el registro, sus métricas y todos sus archivos en R2. No se puede deshacer."}{" "}
-            Escribe <strong>{event.slug}</strong> para confirmar.
+              ? t("dash.event.delete.keepFiles")
+              : t("dash.event.delete.allFiles")}{" "}
+            {intl.formatMessage(
+              { id: "dash.event.delete.typeSlug" },
+              { slug: <strong key="slug">{event.slug}</strong> },
+            )}
           </DialogContentText>
           <TextField
             fullWidth
             size="small"
             value={deleteText}
             onChange={(e) => setDeleteText(e.target.value)}
-            slotProps={{ htmlInput: { autoComplete: "off", "aria-label": "Slug del evento" } }}
+            slotProps={{ htmlInput: { autoComplete: "off", "aria-label": t("dash.event.delete.slugAria") } }}
           />
           {canPurgeLegacy && (
             <Stack sx={{ mt: 2 }}>
@@ -379,7 +372,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
                     }}
                   />
                 }
-                label={`También borrar la carpeta ${event.storagePrefix} en R2`}
+                label={t("dash.event.delete.purge", { prefix: event.storagePrefix })}
               />
               {purgeLegacy && (
                 <Alert severity="error" sx={{ mt: 1 }}>
@@ -391,7 +384,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
                         onChange={(e) => setPurgeAcknowledged(e.target.checked)}
                       />
                     }
-                    label="Entiendo que la galería del cliente dejará de funcionar y los archivos no se pueden recuperar."
+                    label={t("dash.event.delete.purgeAck")}
                   />
                 </Alert>
               )}
@@ -400,10 +393,10 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
         </DialogContent>
         <DialogActions>
           <Button color="inherit" onClick={closeDelete} disabled={isPending}>
-            Cancelar
+            {t("dash.common.cancel")}
           </Button>
           <Button color="error" variant="contained" disabled={!deleteReady || isPending} onClick={removeEvent}>
-            {isPending ? "Eliminando..." : "Eliminar"}
+            {t(isPending ? "dash.event.delete.submitting" : "dash.event.delete.submit")}
           </Button>
         </DialogActions>
       </Dialog>

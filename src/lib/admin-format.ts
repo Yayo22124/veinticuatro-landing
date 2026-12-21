@@ -1,30 +1,10 @@
-import type { EventLifecycle, EventStatus, UserRole } from "@/lib/admin-api";
-
-export const ROLE_LABELS: Record<UserRole, string> = {
-  sysadmin: "Sysadmin",
-  admin: "Admin",
-};
-
-export const STATUS_LABELS: Record<EventStatus, string> = {
-  draft: "Borrador",
-  active: "Activo",
-  expired: "Expirado",
-  archived: "Archivado",
-};
+import type { EventLifecycle, EventStatus } from "@/lib/admin-api";
 
 export const STATUS_COLORS: Record<EventStatus, "default" | "success" | "warning" | "error"> = {
   draft: "default",
   active: "success",
   expired: "error",
   archived: "warning",
-};
-
-export const LIFECYCLE_LABELS: Record<EventLifecycle, string> = {
-  draft: "Borrador",
-  archived: "Archivado",
-  active: "Activo",
-  expiring: "Por vencer",
-  expired_pending_delete: "Vencido - borrar",
 };
 
 export const LIFECYCLE_COLORS: Record<EventLifecycle, "default" | "success" | "warning" | "error"> = {
@@ -35,26 +15,31 @@ export const LIFECYCLE_COLORS: Record<EventLifecycle, "default" | "success" | "w
   expired_pending_delete: "error",
 };
 
-export const EXTENSION_LABELS: Record<0 | 6 | 12, string> = {
-  0: "Sin extensión (3 meses incluidos)",
-  6: "+6 meses ($150 MXN)",
-  12: "+1 año ($250 MXN)",
-};
+const DATE_LOCALES: Record<string, string> = { es: "es-MX", en: "en-US" };
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
-const dateFormatter = new Intl.DateTimeFormat("es-MX", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "America/Mexico_City",
-});
+function dateFormatter(locale: string): Intl.DateTimeFormat {
+  const tag = DATE_LOCALES[locale] ?? locale;
+  let formatter = dateFormatters.get(tag);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(tag, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "America/Mexico_City",
+    });
+    dateFormatters.set(tag, formatter);
+  }
+  return formatter;
+}
 
-export function formatDate(value: string | null): string {
+export function formatDate(value: string | null, locale = "es"): string {
   if (!value) {
     return "—";
   }
   // Plain YYYY-MM-DD dates are calendar days: format them in UTC.
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : dateFormatter.format(date);
+  return Number.isNaN(date.getTime()) ? "—" : dateFormatter(locale).format(date);
 }
 
 export function daysUntil(value: string): number {

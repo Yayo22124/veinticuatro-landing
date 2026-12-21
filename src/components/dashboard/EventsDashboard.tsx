@@ -19,7 +19,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import type { AdminEvent } from "@/lib/admin-api";
-import { formatDate, formatStorage, LIFECYCLE_COLORS, LIFECYCLE_LABELS } from "@/lib/admin-format";
+import { formatStorage, LIFECYCLE_COLORS } from "@/lib/admin-format";
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
@@ -36,6 +37,7 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
 
 export function EventsDashboard({ events }: { events: AdminEvent[] }) {
   const [creating, setCreating] = useState(false);
+  const { t, date, number, lifecycle, daysLeft } = useDashboardIntl();
 
   const totals = events.reduce(
     (acc, e) => ({
@@ -52,44 +54,38 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
     <Stack spacing={3}>
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
         <Typography variant="h4" component="h1">
-          Eventos
+          {t("dash.events.title")}
         </Typography>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
-          Nuevo evento
+          {t("dash.events.new")}
         </Button>
       </Stack>
 
       <Stack direction="row" sx={{ gap: 2, flexWrap: "wrap" }}>
-        <SummaryCard label="Eventos" value={String(events.length)} />
-        <SummaryCard label="Consumo en R2" value={formatStorage(totals.bytes)} />
-        <SummaryCard label="Visitas" value={totals.views.toLocaleString("es-MX")} />
-        <SummaryCard label="Descargas" value={totals.downloads.toLocaleString("es-MX")} />
+        <SummaryCard label={t("dash.events.summary.count")} value={number(events.length)} />
+        <SummaryCard label={t("dash.events.summary.storage")} value={formatStorage(totals.bytes)} />
+        <SummaryCard label={t("dash.events.summary.views")} value={number(totals.views)} />
+        <SummaryCard label={t("dash.events.summary.downloads")} value={number(totals.downloads)} />
       </Stack>
 
       {pendingDelete > 0 && (
-        <Alert severity="error">
-          {pendingDelete === 1 ? "1 evento venció" : `${pendingDelete} eventos vencieron`} y{" "}
-          {pendingDelete === 1 ? "espera" : "esperan"} borrado manual. Ábrelo para eliminarlo o extender su
-          vigencia.
-        </Alert>
+        <Alert severity="error">{t("dash.events.pendingDelete", { count: pendingDelete })}</Alert>
       )}
       {expiring > 0 && (
-        <Alert severity="warning">
-          {expiring === 1 ? "1 evento vence" : `${expiring} eventos vencen`} en los próximos 7 días.
-        </Alert>
+        <Alert severity="warning">{t("dash.events.expiring", { count: expiring })}</Alert>
       )}
 
       <TableContainer component={Paper} elevation={0}>
-        <Table size="small" aria-label="Eventos">
+        <Table size="small" aria-label={t("dash.events.title")}>
           <TableHead>
             <TableRow>
-              <TableCell>Evento</TableCell>
-              <TableCell>Cliente</TableCell>
-              <TableCell>Estado</TableCell>
-              <TableCell sx={{ minWidth: 160 }}>Consumo R2</TableCell>
-              <TableCell align="right">Visitas</TableCell>
-              <TableCell align="right">Descargas</TableCell>
-              <TableCell>Expira</TableCell>
+              <TableCell>{t("dash.events.col.event")}</TableCell>
+              <TableCell>{t("dash.events.col.client")}</TableCell>
+              <TableCell>{t("dash.events.col.status")}</TableCell>
+              <TableCell sx={{ minWidth: 160 }}>{t("dash.events.col.storage")}</TableCell>
+              <TableCell align="right">{t("dash.events.col.views")}</TableCell>
+              <TableCell align="right">{t("dash.events.col.downloads")}</TableCell>
+              <TableCell>{t("dash.events.col.expires")}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -97,7 +93,7 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
               <TableRow>
                 <TableCell colSpan={7}>
                   <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-                    Aún no hay eventos. Crea uno o registra una galería existente (p. ej. xv-aime).
+                    {t("dash.events.empty")}
                   </Typography>
                 </TableCell>
               </TableRow>
@@ -114,20 +110,20 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
                       </Typography>
                     </Link>
                     <Typography variant="caption" color="text.secondary">
-                      /{event.slug} · {formatDate(event.eventDate)}
+                      /{event.slug} · {date(event.eventDate)}
                       {event.layout === "legacy" ? " · legacy" : ""}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2">{event.clientName ?? "—"}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {event.clientEmail ?? "sin correo"}
+                      {event.clientEmail ?? t("dash.common.noEmail")}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     <Chip
                       size="small"
-                      label={LIFECYCLE_LABELS[event.lifecycle]}
+                      label={lifecycle(event.lifecycle)}
                       color={LIFECYCLE_COLORS[event.lifecycle]}
                       variant={event.lifecycle === "expired_pending_delete" ? "filled" : "outlined"}
                     />
@@ -146,15 +142,15 @@ export function EventsDashboard({ events }: { events: AdminEvent[] }) {
                       sx={{ mt: 0.5, height: 4, borderRadius: 2 }}
                     />
                   </TableCell>
-                  <TableCell align="right">{event.viewCount.toLocaleString("es-MX")}</TableCell>
-                  <TableCell align="right">{event.downloadCount.toLocaleString("es-MX")}</TableCell>
+                  <TableCell align="right">{number(event.viewCount)}</TableCell>
+                  <TableCell align="right">{number(event.downloadCount)}</TableCell>
                   <TableCell>
-                    <Typography variant="body2">{formatDate(event.expiresAt)}</Typography>
+                    <Typography variant="body2">{date(event.expiresAt)}</Typography>
                     <Typography
                       variant="caption"
                       color={days <= 7 ? "error" : "text.secondary"}
                     >
-                      {days > 1 ? `en ${days} días` : days === 1 ? "mañana" : "vencido"}
+                      {daysLeft(days)}
                     </Typography>
                   </TableCell>
                 </TableRow>

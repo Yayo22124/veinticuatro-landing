@@ -10,24 +10,20 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useActionState, useState } from "react";
+import { useIntl } from "react-intl";
 import { loginAction, type LoginState } from "@/app/dashboard/actions";
 import { isTurnstileConfigured, TurnstileWidget } from "@/components/TurnstileWidget";
 import { PreferenceControls } from "@/components/PreferenceControls";
 import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
-
-const ERRORS: Record<string, string> = {
-  missing_fields: "Escribe tu correo y contraseña.",
-  invalid_credentials: "Correo o contraseña incorrectos.",
-  api_unreachable: "No se pudo contactar la API. Revisa NEXT_PUBLIC_API_URL.",
-  api_error: "La API respondió con un error. Intenta de nuevo.",
-  bot_check_failed: "No pudimos confirmar que no eres un robot. Recarga la página e intenta de nuevo.",
-};
 
 export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
   const [state, formAction, isPending] = useActionState<LoginState, FormData>(loginAction, {
     ok: false,
   });
   const [botReady, setBotReady] = useState(() => !isTurnstileConfigured());
+  const intl = useIntl();
+  const t = (id: string) => intl.formatMessage({ id });
+  const errorId = state.error ? `dash.login.error.${state.error}` : null;
 
   return (
     <Box
@@ -51,21 +47,25 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
               veinticuatro studio
             </Typography>
             <Typography variant="h5" component="h1" sx={{ mt: 0.5 }}>
-              Panel de administración
+              {t("dash.login.title")}
             </Typography>
           </Box>
 
           {!apiConfigured && (
             <Alert severity="warning">
-              Falta configurar <code>NEXT_PUBLIC_API_URL</code> en este despliegue.
+              {intl.formatMessage({ id: "dash.login.apiMissing" }, { env: <code key="env">NEXT_PUBLIC_API_URL</code> })}
             </Alert>
           )}
-          {state.error && <Alert severity="error">{ERRORS[state.error] ?? "Error inesperado."}</Alert>}
+          {errorId && (
+            <Alert severity="error">
+              {t(Object.hasOwn(intl.messages, errorId) ? errorId : "dash.common.unexpectedError")}
+            </Alert>
+          )}
 
           <TextField
             name="email"
             type="email"
-            label="Correo"
+            label={t("dash.login.email")}
             autoComplete="email"
             autoFocus
             required
@@ -75,7 +75,7 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
           <TextField
             name="password"
             type="password"
-            label="Contraseña"
+            label={t("dash.login.password")}
             autoComplete="current-password"
             required
             fullWidth
@@ -89,7 +89,7 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
             disabled={!apiConfigured || isPending || !botReady}
             startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
           >
-            {isPending ? "Verificando..." : botReady ? "Entrar" : "Verificando conexión segura..."}
+            {isPending ? t("dash.login.submitting") : botReady ? t("dash.login.submit") : t("auth.botChecking")}
           </Button>
         </Stack>
       </Paper>

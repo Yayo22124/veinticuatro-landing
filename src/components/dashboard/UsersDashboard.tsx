@@ -18,13 +18,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { inviteUserAction, revokeInvitationAction } from "@/app/dashboard/actions";
 import type { AdminInvitation, AdminUser } from "@/lib/admin-api";
-import { formatDate, ROLE_LABELS } from "@/lib/admin-format";
-
-const ERRORS: Record<string, string> = {
-  invalid_email: "Correo inválido.",
-  user_exists: "Ya existe un usuario con ese correo.",
-  forbidden: "Solo el sysadmin puede invitar usuarios.",
-};
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
 type Message = { severity: "success" | "warning" | "error"; text: string };
 
@@ -36,6 +30,7 @@ interface UsersDashboardProps {
 
 export function UsersDashboard({ users, invitations, currentUserId }: UsersDashboardProps) {
   const router = useRouter();
+  const { t, error: errorText, date, role } = useDashboardIntl();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<Message | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -46,22 +41,22 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
     startTransition(async () => {
       const result = await inviteUserAction(email);
       if (!result.ok) {
-        setMessage({ severity: "error", text: ERRORS[result.error] ?? `Error: ${result.error}` });
+        setMessage({ severity: "error", text: errorText("dash.users", result.error) });
         return;
       }
       const { invitation, emailSent, emailMode, emailError } = result.data;
       if (!emailSent) {
         setMessage({
           severity: "warning",
-          text: `Invitación creada para ${invitation.email}, pero el correo no se envió (${emailError}). Vuelve a invitar para reintentar.`,
+          text: t("dash.users.notSent", { email: invitation.email, error: emailError ?? "unknown" }),
         });
       } else if (emailMode === "console") {
         setMessage({
           severity: "warning",
-          text: `Invitación creada para ${invitation.email}. Brevo no está configurado: el enlace solo quedó en los logs del Worker.`,
+          text: t("dash.users.consoleMode", { email: invitation.email }),
         });
       } else {
-        setMessage({ severity: "success", text: `Invitación enviada a ${invitation.email}. Vence en 72 horas.` });
+        setMessage({ severity: "success", text: t("dash.users.sent", { email: invitation.email }) });
       }
       setEmail("");
       router.refresh();
@@ -69,10 +64,10 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
   };
 
   const revoke = (invitation: AdminInvitation) => {
-    if (!window.confirm(`¿Revocar la invitación de ${invitation.email}?`)) return;
+    if (!window.confirm(t("dash.users.confirmRevoke", { email: invitation.email }))) return;
     startTransition(async () => {
       const result = await revokeInvitationAction(invitation.id);
-      if (!result.ok) setMessage({ severity: "error", text: `No se pudo revocar: ${result.error}` });
+      if (!result.ok) setMessage({ severity: "error", text: t("dash.users.revokeFailed", { code: result.error }) });
       router.refresh();
     });
   };
@@ -81,21 +76,21 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
     <Stack spacing={3}>
       <div>
         <Typography variant="h4" component="h1">
-          Usuarios
+          {t("dash.users.title")}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-          Los admins pueden gestionar eventos y subir archivos. Solo el sysadmin invita usuarios.
+          {t("dash.users.intro")}
         </Typography>
       </div>
 
       <Paper elevation={0} sx={{ p: 3 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          Invitar admin
+          {t("dash.users.inviteTitle")}
         </Typography>
         <Stack component="form" onSubmit={invite} direction={{ xs: "column", sm: "row" }} spacing={1.5}>
           <TextField
             type="email"
-            label="Correo"
+            label={t("dash.users.email")}
             size="small"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -110,7 +105,7 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
             disabled={isPending || !email.trim()}
             sx={{ flexShrink: 0 }}
           >
-            {isPending ? "Enviando..." : "Enviar invitación"}
+            {t(isPending ? "dash.users.sending" : "dash.users.send")}
           </Button>
         </Stack>
         {message && (
@@ -121,13 +116,13 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
       </Paper>
 
       <TableContainer component={Paper} elevation={0}>
-        <Table size="small" aria-label="Usuarios">
+        <Table size="small" aria-label={t("dash.users.title")}>
           <TableHead>
             <TableRow>
-              <TableCell>Usuario</TableCell>
-              <TableCell>Rol</TableCell>
-              <TableCell>Estado</TableCell>
-              <TableCell>Último acceso</TableCell>
+              <TableCell>{t("dash.users.col.user")}</TableCell>
+              <TableCell>{t("dash.users.col.role")}</TableCell>
+              <TableCell>{t("dash.users.col.status")}</TableCell>
+              <TableCell>{t("dash.users.col.lastLogin")}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -136,7 +131,7 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {user.name ?? "—"}
-                    {user.id === currentUserId ? " (tú)" : ""}
+                    {user.id === currentUserId ? t("dash.users.you") : ""}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
                     {user.email}
@@ -146,12 +141,12 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
                   <Chip
                     size="small"
                     variant="outlined"
-                    label={ROLE_LABELS[user.role]}
+                    label={role(user.role)}
                     color={user.role === "sysadmin" ? "primary" : "default"}
                   />
                 </TableCell>
-                <TableCell>{user.status === "active" ? "Activo" : "Deshabilitado"}</TableCell>
-                <TableCell>{formatDate(user.lastLoginAt)}</TableCell>
+                <TableCell>{t(user.status === "active" ? "dash.users.active" : "dash.users.disabled")}</TableCell>
+                <TableCell>{date(user.lastLoginAt)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -160,11 +155,11 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
 
       <Paper elevation={0} sx={{ p: 3 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-          Invitaciones pendientes
+          {t("dash.users.pendingTitle")}
         </Typography>
         {invitations.length === 0 ? (
           <Typography variant="body2" color="text.secondary">
-            No hay invitaciones pendientes.
+            {t("dash.users.noPending")}
           </Typography>
         ) : (
           <Stack spacing={1}>
@@ -179,11 +174,14 @@ export function UsersDashboard({ users, invitations, currentUserId }: UsersDashb
                     {invitation.email}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    Enviada {formatDate(invitation.createdAt)} · vence {formatDate(invitation.expiresAt)}
+                    {t("dash.users.invitationDates", {
+                      sent: date(invitation.createdAt),
+                      expires: date(invitation.expiresAt),
+                    })}
                   </Typography>
                 </div>
                 <Button size="small" color="error" onClick={() => revoke(invitation)} disabled={isPending}>
-                  Revocar
+                  {t("dash.users.revoke")}
                 </Button>
               </Stack>
             ))}

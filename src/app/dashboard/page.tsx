@@ -1,14 +1,18 @@
 import Alert from "@mui/material/Alert";
 import type { Metadata } from "next";
+import { getServerIntl } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/dashboard/AdminShell";
 import { EventsDashboard } from "@/components/dashboard/EventsDashboard";
 import { AdminApiError, adminFetch, type AdminEvent, getAdminToken } from "@/lib/admin-api";
 
-export const metadata: Metadata = {
-  title: "Admin — veinticuatro studio",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const intl = await getServerIntl();
+  return {
+    title: intl.formatMessage({ id: "dash.meta.admin" }),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function AdminPage() {
   if (!(await getAdminToken())) {
@@ -27,7 +31,9 @@ export default async function AdminPage() {
   return (
     <AdminShell>
       {error ? (
-        <Alert severity="error">No se pudieron cargar los eventos ({error}).</Alert>
+        <Alert severity="error">
+          {(await getServerIntl()).formatMessage({ id: "dash.load.events" }, { code: error })}
+        </Alert>
       ) : (
         <EventsDashboard events={events} />
       )}

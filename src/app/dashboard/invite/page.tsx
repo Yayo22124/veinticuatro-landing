@@ -5,16 +5,20 @@ import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { Metadata } from "next";
+import { getServerIntl } from "@/i18n/server";
 import { AcceptInviteForm } from "@/components/dashboard/AcceptInviteForm";
 import { publicApiFetch } from "@/lib/admin-api";
 import { PreferenceControls } from "@/components/PreferenceControls";
 import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
 
-export const metadata: Metadata = {
-  title: "Invitación — veinticuatro studio",
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const intl = await getServerIntl();
+  return {
+    title: intl.formatMessage({ id: "dash.meta.invite" }),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
 
 async function lookupInvitation(token: string): Promise<{ email: string } | "invalid" | "unreachable"> {
   if (!token) return "invalid";
@@ -31,7 +35,8 @@ async function lookupInvitation(token: string): Promise<{ email: string } | "inv
 export default async function InvitePage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   const raw = (await searchParams).token;
   const token = typeof raw === "string" ? raw : "";
-  const invitation = await lookupInvitation(token);
+  const [invitation, intl] = await Promise.all([lookupInvitation(token), getServerIntl()]);
+  const t = (id: string) => intl.formatMessage({ id });
 
   return (
     <Box sx={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, py: 4, position: "relative" }}>
@@ -45,22 +50,22 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
               veinticuatro studio
             </Typography>
             <Typography variant="h5" component="h1" sx={{ mt: 0.5 }}>
-              Activa tu cuenta
+              {t("dash.invite.title")}
             </Typography>
           </Box>
 
           {invitation === "invalid" && (
             <>
               <Alert severity="error">
-                Este enlace de invitación no es válido, ya se usó o venció. Pide al sysadmin que te envíe uno nuevo.
+                {t("dash.invite.invalid")}
               </Alert>
               <Button href="/dashboard/login" variant="outlined">
-                Ir a iniciar sesión
+                {t("dash.invite.goToLogin")}
               </Button>
             </>
           )}
           {invitation === "unreachable" && (
-            <Alert severity="warning">No se pudo verificar la invitación en este momento. Intenta de nuevo.</Alert>
+            <Alert severity="warning">{t("dash.invite.unreachable")}</Alert>
           )}
           {typeof invitation === "object" && <AcceptInviteForm token={token} email={invitation.email} />}
         </Stack>

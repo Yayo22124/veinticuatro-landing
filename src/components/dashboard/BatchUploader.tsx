@@ -17,6 +17,7 @@ import {
   type UploadFileSpec,
 } from "@/app/dashboard/actions";
 import { formatStorage } from "@/lib/admin-format";
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 import { canGeneratePreview, generateWebpPreview, type WebpPreview } from "@/lib/webp-preview";
 
 const CHUNK_SIZE = 10;
@@ -34,22 +35,6 @@ interface UploadItem {
   note?: string;
 }
 
-const STATUS_TEXT: Record<ItemStatus, string> = {
-  pending: "En cola",
-  preview: "Generando WebP…",
-  uploading: "Subiendo…",
-  confirming: "Registrando…",
-  done: "Listo",
-  error: "Error",
-};
-
-const ERROR_TEXT: Record<string, string> = {
-  quota_exceeded: "Se excede la cuota de almacenamiento del evento.",
-  event_not_found: "El evento ya no existe.",
-  original_not_uploaded: "El archivo no llegó a R2.",
-  preview_not_uploaded: "El WebP no llegó a R2.",
-};
-
 /** Runs `worker` over `items` with at most `limit` in flight. */
 async function runPool<T>(items: T[], limit: number, worker: (item: T) => Promise<void>) {
   let index = 0;
@@ -62,6 +47,9 @@ async function runPool<T>(items: T[], limit: number, worker: (item: T) => Promis
   await Promise.all(runners);
 }
 
+/** Sentinel message, translated when shown. */
+const NETWORK_ERROR = "network_error";
+
 function putWithProgress(url: string, body: Blob, contentType: string, onProgress: (loaded: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -69,13 +57,20 @@ function putWithProgress(url: string, body: Blob, contentType: string, onProgres
     xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = (e) => onProgress(e.loaded);
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`)));
-    xhr.onerror = () => reject(new Error("network_error (¿CORS del bucket?)"));
+    xhr.onerror = () => reject(new Error(NETWORK_ERROR));
     xhr.send(body);
   });
 }
 
 export function BatchUploader({ eventId, remainingBytes }: { eventId: string; remainingBytes: number }) {
   const router = useRouter();
+  const { intl, t } = useDashboardIntl();
+  // Known API codes are translated; anything else (e.g. "HTTP 403") is shown as is.
+  const errorText = (code: string) => {
+    if (code === NETWORK_ERROR) return t("dash.upload.networkError");
+    const id = `dash.upload.error.${code}`;
+    return Object.hasOwn(intl.messages, id) ? t(id) : code;
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [running, setRunning] = useState(false);
@@ -110,7 +105,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
       try {
         previews.set(item.id, await generateWebpPreview(item.file));
       } catch {
-        update(item.id, { note: "No se pudo generar el WebP: el archivo se sube sin vista previa y no aparecerá en la galería." });
+        update(item.id, { note: t("dash.upload.previewFailed") });
       }
     });
 
@@ -123,8 +118,8 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
     }));
     const urls = await requestUploadUrlsAction(eventId, specs);
     if (!urls.ok) {
-      chunk.forEach((item) => update(item.id, { status: "error", note: ERROR_TEXT[urls.error] ?? urls.error }));
-      if (urls.error === "quota_exceeded") throw new Error(ERROR_TEXT.quota_exceeded);
+      chunk.forEach((item) => update(item.id, { status: "error", note: errorText(urls.error) }));
+      if (urls.error === "quota_exceeded") throw new Error(errorText("quota_exceeded"));
       return;
     }
 
@@ -155,7 +150,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
           });
           update(item.id, { status: "confirming", progress: 100 });
         } catch (err) {
-          update(item.id, { status: "error", note: err instanceof Error ? err.message : "upload_failed" });
+          update(item.id, { status: "error", note: errorText(err instanceof Error ? err.message : "upload_failed") });
         }
       },
     );
@@ -167,13 +162,13 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
       confirmItems.map(({ originalKey, previewKey, width, height }) => ({ originalKey, previewKey, width, height })),
     );
     if (!confirmed.ok) {
-      confirmItems.forEach((c) => update(c.itemId, { status: "error", note: confirmed.error }));
+      confirmItems.forEach((c) => update(c.itemId, { status: "error", note: errorText(confirmed.error) }));
       return;
     }
     const failedByKey = new Map(confirmed.data.failed.map((f) => [f.originalKey, f.error]));
     confirmItems.forEach((c) => {
       const error = failedByKey.get(c.originalKey);
-      update(c.itemId, error ? { status: "error", note: ERROR_TEXT[error] ?? error } : { status: "done" });
+      update(c.itemId, error ? { status: "error", note: errorText(error) } : { status: "done" });
     });
   };
 
@@ -187,7 +182,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
         await processChunk(queue.slice(i, i + CHUNK_SIZE));
       }
     } catch (err) {
-      setGlobalError(err instanceof Error ? err.message : "Error inesperado");
+      setGlobalError(err instanceof Error ? err.message : t("dash.common.unexpectedError"));
     } finally {
       setRunning(false);
       router.refresh();
@@ -208,7 +203,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
   return (
     <Paper elevation={0} sx={{ p: 3 }}>
       <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-        Subir archivos
+        {t("dash.upload.title")}
       </Typography>
 
       <Box
@@ -231,11 +226,10 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
       >
         <CloudUploadOutlinedIcon color="action" />
         <Typography variant="body2" sx={{ mt: 1 }}>
-          Arrastra fotos, videos o un ZIP, o haz clic para elegir.
+          {t("dash.upload.drop")}
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          Las fotos se convierten a WebP (máx. 2048 px) en tu navegador antes de subir. Disponible:{" "}
-          {formatStorage(Math.max(0, remainingBytes))}
+          {t("dash.upload.dropHint", { available: formatStorage(Math.max(0, remainingBytes)) })}
         </Typography>
         <input
           ref={inputRef}
@@ -257,7 +251,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
       )}
       {queuedBytes > remainingBytes && (
         <Alert severity="warning" sx={{ mt: 2 }}>
-          Los archivos en cola ({formatStorage(queuedBytes)}) superan el espacio disponible.
+          {t("dash.upload.overQuota", { bytes: formatStorage(queuedBytes) })}
         </Alert>
       )}
 
@@ -265,11 +259,11 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
         <>
           <Stack direction="row" spacing={2} sx={{ mt: 2, alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="body2" color="text.secondary">
-              {items.length} archivos · {doneCount} listos
+              {t("dash.upload.summary", { total: items.length, done: doneCount })}
             </Typography>
             <Stack direction="row" spacing={1}>
               <Button size="small" color="inherit" disabled={running} onClick={() => setItems([])}>
-                Limpiar
+                {t("dash.upload.clear")}
               </Button>
               <Button
                 size="small"
@@ -277,7 +271,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
                 disabled={running || !items.some((i) => i.status === "pending" || i.status === "error")}
                 onClick={start}
               >
-                {running ? "Subiendo…" : "Subir"}
+                {t(running ? "dash.upload.running" : "dash.upload.start")}
               </Button>
             </Stack>
           </Stack>
@@ -294,7 +288,7 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
                     color={item.status === "error" ? "error" : item.status === "done" ? "success.main" : "text.secondary"}
                     sx={{ flexShrink: 0 }}
                   >
-                    {formatStorage(item.file.size)} · {STATUS_TEXT[item.status]}
+                    {formatStorage(item.file.size)} · {t(`dash.upload.status.${item.status}`)}
                   </Typography>
                 </Stack>
                 {(item.status === "uploading" || item.status === "confirming") && (

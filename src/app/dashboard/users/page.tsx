@@ -1,5 +1,6 @@
 import Alert from "@mui/material/Alert";
 import type { Metadata } from "next";
+import { getServerIntl } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/dashboard/AdminShell";
 import { UsersDashboard } from "@/components/dashboard/UsersDashboard";
@@ -12,10 +13,13 @@ import {
   getCurrentUser,
 } from "@/lib/admin-api";
 
-export const metadata: Metadata = {
-  title: "Usuarios — Admin veinticuatro studio",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const intl = await getServerIntl();
+  return {
+    title: intl.formatMessage({ id: "dash.meta.users" }),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function UsersPage() {
   if (!(await getAdminToken())) {
@@ -40,7 +44,9 @@ export default async function UsersPage() {
       {data ? (
         <UsersDashboard users={data.users} invitations={data.pendingInvitations} currentUserId={me.id} />
       ) : (
-        <Alert severity="error">No se pudieron cargar los usuarios ({error}).</Alert>
+        <Alert severity="error">
+          {(await getServerIntl()).formatMessage({ id: "dash.load.users" }, { code: error ?? "" })}
+        </Alert>
       )}
     </AdminShell>
   );

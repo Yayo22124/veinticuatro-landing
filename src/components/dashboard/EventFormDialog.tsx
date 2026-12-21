@@ -15,17 +15,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { createEventAction, type EventInput, updateEventAction } from "@/app/dashboard/actions";
 import type { AdminEvent, EventStatus } from "@/lib/admin-api";
-import { EXTENSION_LABELS, STATUS_LABELS } from "@/lib/admin-format";
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
-const ERRORS: Record<string, string> = {
-  slug_taken: "Ese slug ya existe.",
-  invalid_slug: "Slug inválido: usa minúsculas, números y guiones.",
-  invalid_title: "Escribe un título.",
-  invalid_pin: "El PIN debe tener exactamente 4 dígitos.",
-  invalid_event_date: "Fecha inválida.",
-  invalid_client_email: "Correo del cliente inválido.",
-  legacy_slug_locked: "El slug de una galería legacy no se puede cambiar.",
-};
+const STATUSES: EventStatus[] = ["draft", "active", "expired", "archived"];
 
 function slugify(value: string): string {
   return value
@@ -46,6 +38,7 @@ interface EventFormDialogProps {
 
 export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) {
   const router = useRouter();
+  const { t, error: errorText, status: statusLabel, extension: extensionLabel } = useDashboardIntl();
   const editing = Boolean(event);
   // v2 files live under events/{id}/, so their slug can change; legacy folders are named after it.
   const slugLocked = editing && event?.layout === "legacy";
@@ -102,13 +95,13 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
   return (
     <Dialog open={open} onClose={isPending ? undefined : onClose} fullWidth maxWidth="sm">
       <form onSubmit={handleSubmit}>
-        <DialogTitle>{editing ? "Editar evento" : "Nuevo evento"}</DialogTitle>
+        <DialogTitle>{t(editing ? "dash.eventForm.editTitle" : "dash.eventForm.newTitle")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
-            {error && <Alert severity="error">{ERRORS[error] ?? `Error: ${error}`}</Alert>}
+            {error && <Alert severity="error">{errorText("dash.eventForm", error)}</Alert>}
 
             <TextField
-              label="Título"
+              label={t("dash.eventForm.title")}
               value={title}
               required
               onChange={(e) => {
@@ -117,7 +110,7 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               }}
             />
             <TextField
-              label="Slug (URL /gallery/…)"
+              label={t("dash.eventForm.slug")}
               value={slug}
               required
               disabled={slugLocked}
@@ -125,9 +118,9 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               focused={editing && slug !== event!.slug ? true : undefined}
               helperText={
                 slugLocked
-                  ? "Galería legacy: el slug es el nombre de su carpeta en R2 y no se puede cambiar."
+                  ? t("dash.eventForm.slugLegacy")
                   : editing && slug !== event!.slug
-                    ? `Nuevo enlace: /gallery/${slug || "…"}. El enlace anterior (/gallery/${event!.slug}) dejará de funcionar; envía el nuevo al cliente.`
+                    ? t("dash.eventForm.slugChanged", { slug: slug || "…", previous: event!.slug })
                     : `/gallery/${slug || "…"}`
               }
               onChange={(e) => {
@@ -136,71 +129,71 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               }}
             />
             <TextField
-              label="Fecha del evento"
+              label={t("dash.eventForm.date")}
               type="date"
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
             />
             <TextField
-              label="Nombre del cliente"
+              label={t("dash.eventForm.clientName")}
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               slotProps={{ htmlInput: { maxLength: 120 } }}
             />
             <TextField
-              label="Correo del cliente"
+              label={t("dash.eventForm.clientEmail")}
               type="email"
               value={clientEmail}
               onChange={(e) => setClientEmail(e.target.value)}
-              helperText="Recibe los avisos de vencimiento (7 días y 1 día antes)."
+              helperText={t("dash.eventForm.clientEmailHelper")}
             />
             <TextField
-              label={editing ? "Nuevo PIN (opcional)" : "PIN de acceso (4 dígitos)"}
+              label={t(editing ? "dash.eventForm.pinNew" : "dash.eventForm.pinCreate")}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
               slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "off" } }}
               helperText={
                 editing
                   ? event?.hasPin
-                    ? "Déjalo vacío para conservar el PIN actual."
-                    : "Este evento aún no tiene PIN en la API."
-                  : "Necesario para que el cliente entre a la galería."
+                    ? t("dash.eventForm.pinKeep")
+                    : t("dash.eventForm.pinMissing")
+                  : t("dash.eventForm.pinRequired")
               }
             />
-            <TextField select label="Estado" value={status} onChange={(e) => setStatus(e.target.value as EventStatus)}>
-              {(Object.keys(STATUS_LABELS) as EventStatus[]).map((value) => (
+            <TextField select label={t("dash.eventForm.status")} value={status} onChange={(e) => setStatus(e.target.value as EventStatus)}>
+              {STATUSES.map((value) => (
                 <MenuItem key={value} value={value}>
-                  {STATUS_LABELS[value]}
+                  {statusLabel(value)}
                 </MenuItem>
               ))}
             </TextField>
             <TextField
               select
-              label="Extensión de almacenamiento"
+              label={t("dash.eventForm.extension")}
               value={extension}
               onChange={(e) => setExtension(Number(e.target.value) as 0 | 6 | 12)}
             >
               {([0, 6, 12] as const).map((value) => (
                 <MenuItem key={value} value={value}>
-                  {EXTENSION_LABELS[value]}
+                  {extensionLabel(value)}
                 </MenuItem>
               ))}
             </TextField>
             {!editing && (
               <FormControlLabel
                 control={<Checkbox checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />}
-                label="Galería existente en R2 (legacy: usa la carpeta {slug}/ sin mover archivos)"
+                label={t("dash.eventForm.legacy")}
               />
             )}
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={onClose} disabled={isPending} color="inherit">
-            Cancelar
+            {t("dash.common.cancel")}
           </Button>
           <Button type="submit" variant="contained" disabled={isPending || !title.trim() || !slug}>
-            {isPending ? "Guardando..." : editing ? "Guardar" : "Crear"}
+            {t(isPending ? "dash.common.saving" : editing ? "dash.common.save" : "dash.common.create")}
           </Button>
         </DialogActions>
       </form>

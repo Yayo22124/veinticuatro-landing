@@ -14,11 +14,7 @@ export interface CalendarItem {
   location: string;
 }
 
-export const CALENDAR_KIND_LABELS: Record<CalendarItemKind, string> = {
-  evento: "Evento",
-  sesion: "Sesión",
-  entrega: "Entrega",
-};
+export const CALENDAR_KINDS: CalendarItemKind[] = ["evento", "sesion", "entrega"];
 
 export const CALENDAR_KIND_COLORS: Record<CalendarItemKind, "primary" | "secondary" | "success"> = {
   evento: "primary",
@@ -26,24 +22,32 @@ export const CALENDAR_KIND_COLORS: Record<CalendarItemKind, "primary" | "seconda
   entrega: "success",
 };
 
-const TEMPLATE: { day: number; time: string; title: string; kind: CalendarItemKind; location: string }[] = [
-  { day: 2, time: "11:00", title: "Sesión familiar — Ramírez", kind: "sesion", location: "Presa de Necaxa" },
-  { day: 5, time: "17:00", title: "XV años — Valeria", kind: "evento", location: "Huauchinango" },
-  { day: 8, time: "10:00", title: "Entrega de galería — Boda Ortiz", kind: "entrega", location: "En línea" },
-  { day: 12, time: "16:30", title: "Boda — Daniela y Luis", kind: "evento", location: "Huauchinango" },
-  { day: 12, time: "09:00", title: "Retratos — Graduación", kind: "sesion", location: "Estudio" },
-  { day: 15, time: "18:00", title: "Bautizo — Familia Cruz", kind: "evento", location: "Necaxa" },
-  { day: 19, time: "12:00", title: "Entrega de fotolibro — XV Valeria", kind: "entrega", location: "Estudio" },
-  { day: 22, time: "10:30", title: "Sesión de pareja", kind: "sesion", location: "Cascada de Tenango" },
-  { day: 26, time: "17:30", title: "Boda — Ana y Jorge", kind: "evento", location: "Huauchinango" },
-  { day: 28, time: "11:00", title: "Entrega de impresiones — Canvas", kind: "entrega", location: "Estudio" },
+type Text = { es: string; en: string };
+
+const STUDIO_PLACE: Text = { es: "Estudio", en: "Studio" };
+
+const TEMPLATE: { day: number; time: string; title: Text; kind: CalendarItemKind; location: Text | string }[] = [
+  { day: 2, time: "11:00", title: { es: "Sesión familiar — Ramírez", en: "Family session — Ramírez" }, kind: "sesion", location: "Presa de Necaxa" },
+  { day: 5, time: "17:00", title: { es: "XV años — Valeria", en: "Quinceañera — Valeria" }, kind: "evento", location: "Huauchinango" },
+  { day: 8, time: "10:00", title: { es: "Entrega de galería — Boda Ortiz", en: "Gallery delivery — Ortiz wedding" }, kind: "entrega", location: { es: "En línea", en: "Online" } },
+  { day: 12, time: "16:30", title: { es: "Boda — Daniela y Luis", en: "Wedding — Daniela & Luis" }, kind: "evento", location: "Huauchinango" },
+  { day: 12, time: "09:00", title: { es: "Retratos — Graduación", en: "Portraits — Graduation" }, kind: "sesion", location: STUDIO_PLACE },
+  { day: 15, time: "18:00", title: { es: "Bautizo — Familia Cruz", en: "Baptism — Cruz family" }, kind: "evento", location: "Necaxa" },
+  { day: 19, time: "12:00", title: { es: "Entrega de fotolibro — XV Valeria", en: "Photobook delivery — Valeria" }, kind: "entrega", location: STUDIO_PLACE },
+  { day: 22, time: "10:30", title: { es: "Sesión de pareja", en: "Couple session" }, kind: "sesion", location: "Cascada de Tenango" },
+  { day: 26, time: "17:30", title: { es: "Boda — Ana y Jorge", en: "Wedding — Ana & Jorge" }, kind: "evento", location: "Huauchinango" },
+  { day: 28, time: "11:00", title: { es: "Entrega de impresiones — Canvas", en: "Print delivery — Canvas" }, kind: "entrega", location: STUDIO_PLACE },
 ];
+
+function pick(text: Text | string, locale: string): string {
+  return typeof text === "string" ? text : locale === "en" ? text.en : text.es;
+}
 
 function iso(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-export function buildMockCalendar(today: Date): CalendarItem[] {
+export function buildMockCalendar(today: Date, locale: string): CalendarItem[] {
   const items: CalendarItem[] = [];
   for (const offset of [-1, 0, 1]) {
     const ref = new Date(today.getFullYear(), today.getMonth() + offset, 1);
@@ -54,9 +58,9 @@ export function buildMockCalendar(today: Date): CalendarItem[] {
         id: `${offset}-${i}`,
         date: iso(ref.getFullYear(), ref.getMonth(), t.day),
         time: t.time,
-        title: t.title,
+        title: pick(t.title, locale),
         kind: t.kind,
-        location: t.location,
+        location: pick(t.location, locale),
       });
     });
   }

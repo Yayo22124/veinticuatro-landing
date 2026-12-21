@@ -14,18 +14,31 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
 import {
   buildMockCalendar,
   CALENDAR_KIND_COLORS,
-  CALENDAR_KIND_LABELS,
+  CALENDAR_KINDS,
   type CalendarItem,
 } from "@/content/calendar-mock";
 
 type View = "month" | "week";
 
-const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const monthFormatter = new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" });
-const dayFormatter = new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long" });
+const DATE_LOCALES: Record<string, string> = { es: "es-MX", en: "en-US" };
+
+function buildFormatters(locale: string) {
+  const tag = DATE_LOCALES[locale] ?? locale;
+  const weekday = new Intl.DateTimeFormat(tag, { weekday: "short" });
+  return {
+    // 1 Jan 2024 was a Monday; the grid starts on Monday.
+    weekdays: Array.from({ length: 7 }, (_, i) =>
+      capitalize(weekday.format(new Date(2024, 0, 1 + i)).replace(/\.$/, "")),
+    ),
+    month: new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }),
+    day: new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long" }),
+    dayMonth: new Intl.DateTimeFormat(tag, { day: "numeric", month: "long" }),
+  };
+}
 
 function toIso(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -82,6 +95,7 @@ function ItemChip({ item }: { item: CalendarItem }) {
 }
 
 function AgendaItem({ item }: { item: CalendarItem }) {
+  const intl = useIntl();
   return (
     <Stack direction="row" spacing={1.5} sx={{ py: 1, alignItems: "flex-start" }}>
       <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 44 }}>
@@ -98,7 +112,7 @@ function AgendaItem({ item }: { item: CalendarItem }) {
       <Chip
         size="small"
         variant="outlined"
-        label={CALENDAR_KIND_LABELS[item.kind]}
+        label={intl.formatMessage({ id: `dash.calendar.kind.${item.kind}` })}
         color={CALENDAR_KIND_COLORS[item.kind]}
       />
     </Stack>
@@ -106,9 +120,13 @@ function AgendaItem({ item }: { item: CalendarItem }) {
 }
 
 export function CalendarView() {
+  const intl = useIntl();
+  const t = (id: string, values?: Record<string, string | number>) => intl.formatMessage({ id }, values);
+  const locale = intl.locale;
+  const fmt = useMemo(() => buildFormatters(locale), [locale]);
   const today = useMemo(() => studioToday(), []);
   const todayIso = toIso(today);
-  const items = useMemo(() => buildMockCalendar(today), [today]);
+  const items = useMemo(() => buildMockCalendar(today, locale), [today, locale]);
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
     for (const item of items) map.set(item.date, [...(map.get(item.date) ?? []), item]);
@@ -123,8 +141,8 @@ export function CalendarView() {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const title =
     view === "month"
-      ? capitalize(monthFormatter.format(anchor))
-      : `${weekStart.getDate()} – ${dayFormatter.format(addDays(weekStart, 6)).replace(/^\S+ /, "")}`;
+      ? capitalize(fmt.month.format(anchor))
+      : `${fmt.dayMonth.format(weekStart)} – ${fmt.dayMonth.format(addDays(weekStart, 6))}`;
 
   const move = (direction: -1 | 1) =>
     setAnchor((d) =>
@@ -138,12 +156,12 @@ export function CalendarView() {
     <Stack spacing={3}>
       <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
         <Typography variant="h4" component="h1">
-          Calendario
+          {t("dash.calendar.title")}
         </Typography>
-        <Chip size="small" label="Datos de ejemplo" color="warning" variant="outlined" />
+        <Chip size="small" label={t("dash.calendar.sampleData")} color="warning" variant="outlined" />
       </Stack>
       <Alert severity="info">
-        Vista previa del calendario con datos de ejemplo. Todavía no está conectado a eventos ni reservas reales.
+        {t("dash.calendar.preview")}
       </Alert>
 
       <Stack
@@ -151,10 +169,10 @@ export function CalendarView() {
         sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, gap: 1.5 }}
       >
         <Stack direction="row" sx={{ alignItems: "center", gap: 0.5 }}>
-          <IconButton aria-label="Anterior" onClick={() => move(-1)}>
+          <IconButton aria-label={t("dash.calendar.previous")} onClick={() => move(-1)}>
             <ChevronLeftIcon />
           </IconButton>
-          <IconButton aria-label="Siguiente" onClick={() => move(1)}>
+          <IconButton aria-label={t("dash.calendar.next")} onClick={() => move(1)}>
             <ChevronRightIcon />
           </IconButton>
           <Typography variant="h6" component="h2" sx={{ ml: 1 }}>
@@ -171,17 +189,17 @@ export function CalendarView() {
               setSelected(todayIso);
             }}
           >
-            Hoy
+            {t("dash.calendar.today")}
           </Button>
           <ToggleButtonGroup
             size="small"
             exclusive
             value={view}
             onChange={(_, value: View | null) => value && setView(value)}
-            aria-label="Vista"
+            aria-label={t("dash.calendar.view")}
           >
-            <ToggleButton value="month">Mes</ToggleButton>
-            <ToggleButton value="week">Semana</ToggleButton>
+            <ToggleButton value="month">{t("dash.calendar.month")}</ToggleButton>
+            <ToggleButton value="week">{t("dash.calendar.week")}</ToggleButton>
           </ToggleButtonGroup>
         </Stack>
       </Stack>
@@ -189,7 +207,7 @@ export function CalendarView() {
       <Stack direction={{ xs: "column", lg: "row" }} sx={{ gap: 3, alignItems: "flex-start" }}>
         <Paper elevation={0} sx={{ flex: 1, width: "100%", overflow: "hidden" }}>
           <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
-            {WEEKDAYS.map((day) => (
+            {fmt.weekdays.map((day) => (
               <Typography
                 key={day}
                 variant="caption"
@@ -210,7 +228,7 @@ export function CalendarView() {
                   key={iso}
                   onClick={() => setSelected(iso)}
                   aria-pressed={isSelected}
-                  aria-label={`${dayFormatter.format(date)}, ${dayItems.length} pendientes`}
+                  aria-label={t("dash.calendar.dayAria", { day: fmt.day.format(date), count: dayItems.length })}
                   sx={{
                     display: "flex",
                     flexDirection: "column",
@@ -262,7 +280,7 @@ export function CalendarView() {
                     ))}
                     {dayItems.length > visible && (
                       <Typography variant="caption" color="text.secondary">
-                        +{dayItems.length - visible} más
+                        {t("dash.calendar.more", { count: dayItems.length - visible })}
                       </Typography>
                     )}
                   </Stack>
@@ -274,21 +292,21 @@ export function CalendarView() {
 
         <Paper elevation={0} sx={{ p: 2.5, width: { xs: "100%", lg: 320 }, flexShrink: 0 }}>
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-            {capitalize(dayFormatter.format(selectedDate))}
+            {capitalize(fmt.day.format(selectedDate))}
           </Typography>
           {selectedItems.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Sin pendientes este día.
+              {t("dash.calendar.empty")}
             </Typography>
           ) : (
             selectedItems.map((item) => <AgendaItem key={item.id} item={item} />)
           )}
           <Stack direction="row" sx={{ gap: 1, mt: 2, flexWrap: "wrap" }}>
-            {(Object.keys(CALENDAR_KIND_LABELS) as CalendarItem["kind"][]).map((kind) => (
+            {CALENDAR_KINDS.map((kind) => (
               <Stack key={kind} direction="row" sx={{ alignItems: "center", gap: 0.5 }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: `${CALENDAR_KIND_COLORS[kind]}.main` }} />
                 <Typography variant="caption" color="text.secondary">
-                  {CALENDAR_KIND_LABELS[kind]}
+                  {t(`dash.calendar.kind.${kind}`)}
                 </Typography>
               </Stack>
             ))}

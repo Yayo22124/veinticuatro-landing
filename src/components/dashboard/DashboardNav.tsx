@@ -19,6 +19,7 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { useIntl } from "react-intl";
 import { logoutAction } from "@/app/dashboard/actions";
 import type { UserRole } from "@/lib/admin-api";
 import { SIDEBAR_WIDTH } from "@/components/dashboard/layout";
@@ -27,15 +28,15 @@ import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 interface NavItem {
   href: string;
-  label: string;
+  labelId: string;
   icon: ReactNode;
   roles?: UserRole[];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Eventos", icon: <PhotoLibraryOutlinedIcon /> },
-  { href: "/dashboard/users", label: "Usuarios", icon: <PeopleOutlineIcon />, roles: ["sysadmin"] },
-  { href: "/dashboard/calendar", label: "Calendario", icon: <CalendarMonthOutlinedIcon /> },
+  { href: "/dashboard", labelId: "dash.nav.events", icon: <PhotoLibraryOutlinedIcon /> },
+  { href: "/dashboard/users", labelId: "dash.nav.users", icon: <PeopleOutlineIcon />, roles: ["sysadmin"] },
+  { href: "/dashboard/calendar", labelId: "dash.nav.calendar", icon: <CalendarMonthOutlinedIcon /> },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -52,13 +53,14 @@ interface DashboardNavProps {
 }
 
 function Brand() {
+  const intl = useIntl();
   return (
     <Link href="/dashboard" style={{ color: "inherit", textDecoration: "none" }}>
       <Typography variant="caption" color="text.secondary" sx={BRAND_OVERLINE_SX}>
         veinticuatro studio
       </Typography>
       <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-        Dashboard
+        {intl.formatMessage({ id: "dash.brand.title" })}
       </Typography>
     </Link>
   );
@@ -66,11 +68,12 @@ function Brand() {
 
 function NavContent({ userName, roleLabel, role, onNavigate }: DashboardNavProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const intl = useIntl();
   const items = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role));
 
   return (
     <Stack sx={{ height: "100%" }}>
-      <List component="nav" aria-label="Secciones del dashboard" sx={{ px: 1.5, py: 2, flex: 1 }}>
+      <List component="nav" aria-label={intl.formatMessage({ id: "dash.nav.sections" })} sx={{ px: 1.5, py: 2, flex: 1 }}>
         {items.map((item) => {
           const active = isActive(pathname, item.href);
           return (
@@ -84,7 +87,7 @@ function NavContent({ userName, roleLabel, role, onNavigate }: DashboardNavProps
               sx={{ borderRadius: 1.5, mb: 0.5 }}
             >
               <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
-              <ListItemText primary={item.label} />
+              <ListItemText primary={intl.formatMessage({ id: item.labelId })} />
             </ListItemButton>
           );
         })}
@@ -100,7 +103,7 @@ function NavContent({ userName, roleLabel, role, onNavigate }: DashboardNavProps
         </Typography>
         <form action={logoutAction}>
           <Button type="submit" size="small" variant="outlined" color="inherit" fullWidth sx={{ mt: 1.5 }}>
-            Cerrar sesión
+            {intl.formatMessage({ id: "dash.nav.logout" })}
           </Button>
         </form>
       </Box>
@@ -111,6 +114,7 @@ function NavContent({ userName, roleLabel, role, onNavigate }: DashboardNavProps
 /** Desktop: fixed sidebar. Mobile: top bar with a menu drawer. */
 export function DashboardNav(props: DashboardNavProps) {
   const [open, setOpen] = useState(false);
+  const intl = useIntl();
 
   return (
     <>
@@ -150,7 +154,7 @@ export function DashboardNav(props: DashboardNavProps) {
         }}
       >
         <Brand />
-        <IconButton aria-label="Abrir menú" onClick={() => setOpen(true)} edge="end">
+        <IconButton aria-label={intl.formatMessage({ id: "dash.nav.openMenu" })} onClick={() => setOpen(true)} edge="end">
           <MenuIcon />
         </IconButton>
       </Box>
@@ -164,7 +168,7 @@ export function DashboardNav(props: DashboardNavProps) {
       >
         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", px: 2, py: 1.5 }}>
           <Brand />
-          <IconButton aria-label="Cerrar menú" onClick={() => setOpen(false)}>
+          <IconButton aria-label={intl.formatMessage({ id: "dash.nav.closeMenu" })} onClick={() => setOpen(false)}>
             <CloseIcon />
           </IconButton>
         </Stack>

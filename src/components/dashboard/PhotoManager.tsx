@@ -24,25 +24,12 @@ import { type MouseEvent, useMemo, useState, useTransition } from "react";
 import { deleteAssetsAction, updateEventAction } from "@/app/dashboard/actions";
 import type { AdminAsset, AdminEvent, UserRole } from "@/lib/admin-api";
 import { formatStorage } from "@/lib/admin-format";
+import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
 type Orientation = "landscape" | "portrait" | "square";
 type CoverSlot = "landscape" | "portrait";
 
 const PAGE_SIZE = 120;
-
-const ERRORS: Record<string, string> = {
-  cover_must_be_landscape: "La portada horizontal debe ser una foto horizontal.",
-  cover_must_be_portrait: "La portada vertical debe ser una foto vertical.",
-  covers_must_differ: "Elige dos fotos distintas para las portadas.",
-  invalid_cover: "Esa foto no se puede usar como portada.",
-  legacy_delete_requires_sysadmin: "Solo el sysadmin puede borrar fotos de una galería legacy.",
-  asset_not_in_event: "Alguna foto ya no pertenece a este evento. Recarga la página.",
-};
-
-const SLOT_LABELS: Record<CoverSlot, { title: string; hint: string }> = {
-  landscape: { title: "Portada horizontal", hint: "Se muestra en computadora" },
-  portrait: { title: "Portada vertical", hint: "Se muestra en celular" },
-};
 
 function orientationFrom(width: number | null | undefined, height: number | null | undefined): Orientation | null {
   if (!width || !height) return null;
@@ -58,6 +45,8 @@ interface PhotoManagerProps {
 
 export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
   const router = useRouter();
+  const { t, error: errorText } = useDashboardIntl();
+  const slotTitle = (slot: CoverSlot) => t(`dash.photos.slot.${slot}`);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lastClicked, setLastClicked] = useState<number | null>(null);
   const [loadedDims, setLoadedDims] = useState<Record<string, Orientation>>({});
@@ -115,12 +104,12 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
         slot === "landscape" ? { coverLandscapeAssetId: assetId } : { coverPortraitAssetId: assetId },
       );
       if (!result.ok) {
-        setMessage({ severity: "error", text: ERRORS[result.error] ?? `No se pudo guardar: ${result.error}` });
+        setMessage({ severity: "error", text: errorText("dash.photos", result.error, "dash.photos.saveFailed") });
         return;
       }
       setMessage({
         severity: "success",
-        text: assetId ? `${SLOT_LABELS[slot].title} actualizada.` : `${SLOT_LABELS[slot].title} quitada.`,
+        text: t(assetId ? "dash.photos.coverUpdated" : "dash.photos.coverRemoved", { slot: slotTitle(slot) }),
       });
       setSelected(new Set());
       router.refresh();
@@ -132,12 +121,12 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
       const result = await deleteAssetsAction(event.id, selectedIds);
       setConfirmDelete(false);
       if (!result.ok) {
-        setMessage({ severity: "error", text: ERRORS[result.error] ?? `No se pudo borrar: ${result.error}` });
+        setMessage({ severity: "error", text: errorText("dash.photos", result.error, "dash.photos.deleteFailed") });
         return;
       }
       setMessage({
         severity: "success",
-        text: `${result.data.deleted} ${result.data.deleted === 1 ? "foto borrada" : "fotos borradas"} (${formatStorage(result.data.removedBytes)} liberados).`,
+        text: t("dash.photos.deleted", { count: result.data.deleted, bytes: formatStorage(result.data.removedBytes) }),
       });
       setSelected(new Set());
       router.refresh();
@@ -152,12 +141,12 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
   };
 
   const coverButtonHint = (slot: CoverSlot) => {
-    if (!single) return "Selecciona una sola foto";
+    if (!single) return t("dash.photos.hintSelectOne");
     if (singleOrientation && singleOrientation !== slot) {
-      return slot === "landscape" ? "Esta foto no es horizontal" : "Esta foto no es vertical";
+      return t(slot === "landscape" ? "dash.photos.hintNotLandscape" : "dash.photos.hintNotPortrait");
     }
     const other = slot === "landscape" ? covers.portrait : covers.landscape;
-    if (other?.id === single.id) return "Ya es la otra portada: elige una foto distinta";
+    if (other?.id === single.id) return t("dash.photos.hintOtherCover");
     return "";
   };
 
@@ -177,10 +166,10 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
 
       <Paper elevation={0} sx={{ p: 3 }}>
         <Typography variant="h6" component="h2">
-          Portada de la galería
+          {t("dash.photos.coverTitle")}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Elige una foto horizontal y otra vertical en la cuadrícula de abajo. Sin portada se usa la primera foto.
+          {t("dash.photos.coverText")}
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} sx={{ gap: 2, alignItems: { sm: "flex-start" } }}>
           {(["landscape", "portrait"] as const).map((slot) => {
@@ -205,7 +194,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                     // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived R2 URL
                     <img
                       src={cover.previewUrl}
-                      alt={SLOT_LABELS[slot].title}
+                      alt={slotTitle(slot)}
                       style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
                   ) : slot === "landscape" ? (
@@ -217,15 +206,15 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                 <Stack direction="row" sx={{ mt: 1, alignItems: "center", justifyContent: "space-between", gap: 1 }}>
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {SLOT_LABELS[slot].title}
+                      {slotTitle(slot)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary" noWrap component="div">
-                      {cover ? cover.fileName : SLOT_LABELS[slot].hint}
+                      {cover ? cover.fileName : t(`dash.photos.slotHint.${slot}`)}
                     </Typography>
                   </Box>
                   {cover && (
                     <Button size="small" color="inherit" disabled={isPending} onClick={() => setCover(slot, null)}>
-                      Quitar
+                      {t("dash.photos.remove")}
                     </Button>
                   )}
                 </Stack>
@@ -242,10 +231,10 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
         >
           <div>
             <Typography variant="h6" component="h2">
-              Fotos ({photos.length})
+              {t("dash.photos.title", { count: photos.length })}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Toca para seleccionar · Shift + clic selecciona un rango
+              {t("dash.photos.hint")}
             </Typography>
           </div>
           <Stack direction="row" sx={{ gap: 1, flexWrap: "wrap" }}>
@@ -257,7 +246,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                 setSelected(selectedIds.length === photos.length ? new Set() : new Set(photos.map((p) => p.id)))
               }
             >
-              {selectedIds.length === photos.length && photos.length > 0 ? "Quitar selección" : "Seleccionar todo"}
+              {t(selectedIds.length === photos.length && photos.length > 0 ? "dash.photos.clearSelection" : "dash.photos.selectAll")}
             </Button>
             {(["landscape", "portrait"] as const).map((slot) => (
               <Tooltip key={slot} title={coverButtonHint(slot)}>
@@ -269,12 +258,12 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                     disabled={!canUseAs(slot)}
                     onClick={() => single && setCover(slot, single.id)}
                   >
-                    {slot === "landscape" ? "Portada horizontal" : "Portada vertical"}
+                    {slotTitle(slot)}
                   </Button>
                 </span>
               </Tooltip>
             ))}
-            <Tooltip title={canDelete ? "" : "Solo el sysadmin puede borrar fotos de una galería legacy"}>
+            <Tooltip title={canDelete ? "" : t("dash.photos.legacyDeleteTooltip")}>
               <span>
                 <Button
                   size="small"
@@ -284,7 +273,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                   disabled={!canDelete || selectedIds.length === 0 || isPending}
                   onClick={() => setConfirmDelete(true)}
                 >
-                  Borrar{selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+                  {t("dash.photos.deleteButton", { count: selectedIds.length })}
                 </Button>
               </span>
             </Tooltip>
@@ -293,15 +282,15 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
 
         {photos.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
-            Aún no hay fotos registradas.
-            {event.layout === "legacy" ? " Usa “Importar y corregir” para registrar las existentes." : ""}
+            {t("dash.photos.empty")}
+            {event.layout === "legacy" ? t("dash.photos.emptyLegacy") : ""}
           </Typography>
         ) : (
           <>
             <Box
               role="listbox"
               aria-multiselectable="true"
-              aria-label="Fotos del evento"
+              aria-label={t("dash.photos.gridLabel")}
               sx={{
                 display: "grid",
                 gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: "repeat(4, 1fr)", md: "repeat(6, 1fr)" },
@@ -351,7 +340,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                       />
                     ) : (
                       <Typography variant="caption" color="text.secondary" sx={{ p: 1 }}>
-                        Sin vista previa
+                        {t("dash.photos.noPreview")}
                       </Typography>
                     )}
                     <Box
@@ -370,7 +359,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
                     {coverSlot && (
                       <Chip
                         size="small"
-                        label={coverSlot === "H" ? "Portada H" : "Portada V"}
+                        label={t(coverSlot === "H" ? "dash.photos.badge.landscape" : "dash.photos.badge.portrait")}
                         sx={{
                           position: "absolute",
                           bottom: 4,
@@ -410,7 +399,7 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
             {visible < photos.length && (
               <Box sx={{ textAlign: "center", mt: 2 }}>
                 <Button color="inherit" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-                  Mostrar más ({photos.length - visible} restantes)
+                  {t("dash.photos.showMore", { count: photos.length - visible })}
                 </Button>
               </Box>
             )}
@@ -420,20 +409,20 @@ export function PhotoManager({ event, photos, role }: PhotoManagerProps) {
 
       <Dialog open={confirmDelete} onClose={isPending ? undefined : () => setConfirmDelete(false)} maxWidth="xs" fullWidth>
         <DialogTitle>
-          ¿Borrar {selectedIds.length} {selectedIds.length === 1 ? "foto" : "fotos"}?
+          {t("dash.photos.confirmTitle", { count: selectedIds.length })}
         </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Se borrarán de R2 el original y su WebP ({formatStorage(selectedBytes)}). No se puede deshacer.
-            {deletingCover ? " Incluye una portada: la galería usará la primera foto hasta que elijas otra." : ""}
+            {t("dash.photos.confirmText", { bytes: formatStorage(selectedBytes) })}
+            {deletingCover ? t("dash.photos.confirmCover") : ""}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button color="inherit" onClick={() => setConfirmDelete(false)} disabled={isPending}>
-            Cancelar
+            {t("dash.common.cancel")}
           </Button>
           <Button color="error" variant="contained" onClick={removeSelected} disabled={isPending}>
-            {isPending ? "Borrando..." : "Borrar"}
+            {t(isPending ? "dash.common.deleting" : "dash.common.delete")}
           </Button>
         </DialogActions>
       </Dialog>
