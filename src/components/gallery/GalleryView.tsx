@@ -20,7 +20,7 @@ import {
   logoutGalleryAction,
   requestDownloadUrlAction,
 } from "@/app/gallery/[slug]/actions";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { PreferenceControls } from "@/components/PreferenceControls";
 import { GalleryLightbox } from "@/components/gallery/GalleryLightbox";
 import { GalleryPhotoGrid } from "@/components/gallery/GalleryPhotoGrid";
 import { GalleryShareMenu } from "@/components/gallery/GalleryShareMenu";
@@ -235,7 +235,7 @@ export function GalleryView({ contents }: GalleryViewProps) {
                 onCopied={handleCopiedLink}
               />
 
-              <LanguageSwitcher />
+              <PreferenceControls />
 
               <Tooltip title={intl.formatMessage({ id: "gallery.logout" })}>
                 <span>

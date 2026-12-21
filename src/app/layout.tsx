@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import InitColorSchemeScript from "@mui/material/InitColorSchemeScript";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { I18nProvider } from "@/components/I18nProvider";
@@ -31,8 +32,9 @@ export default async function RootLayout({
   const locale = await getRequestLocale();
 
   return (
-    <html lang={locale} className={inter.variable}>
+    <html lang={locale} className={inter.variable} suppressHydrationWarning>
       <body>
+        <InitColorSchemeScript attribute="class" defaultMode="system" />
         <ThemeRegistry>
           <I18nProvider initialLocale={locale}>{children}</I18nProvider>
         </ThemeRegistry>

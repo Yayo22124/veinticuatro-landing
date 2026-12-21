@@ -11,6 +11,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { NAV_LINKS, QUOTE_LINK, STUDIO } from "@/content/landing";
 
 export function LandingNavbar() {
@@ -31,7 +32,9 @@ export function LandingNavbar() {
         position: "sticky",
         top: 0,
         zIndex: 30,
-        backgroundColor: scrolled ? "rgba(250,250,250,0.86)" : "rgba(250,250,250,0)",
+        backgroundColor: scrolled
+          ? "color-mix(in srgb, var(--mui-palette-background-default) 86%, transparent)"
+          : "transparent",
         backdropFilter: scrolled ? "saturate(140%) blur(12px)" : "none",
         borderBottom: "1px solid",
         borderColor: scrolled ? "divider" : "transparent",
@@ -75,6 +78,7 @@ export function LandingNavbar() {
           </Stack>
 
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+            <ThemeToggle />
             <Button
               component={Link}
               href="/gallery"

@@ -22,6 +22,7 @@ import { type ReactNode, useState } from "react";
 import { logoutAction } from "@/app/dashboard/actions";
 import type { UserRole } from "@/lib/admin-api";
 import { SIDEBAR_WIDTH } from "@/components/dashboard/layout";
+import { PreferenceControls } from "@/components/PreferenceControls";
 import { BRAND_OVERLINE_SX } from "@/theme/styles";
 
 interface NavItem {
@@ -90,6 +91,7 @@ function NavContent({ userName, roleLabel, role, onNavigate }: DashboardNavProps
       </List>
       <Divider />
       <Box sx={{ p: 2 }}>
+        <PreferenceControls sx={{ mb: 2 }} />
         <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
           {userName}
         </Typography>

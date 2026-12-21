@@ -7,7 +7,8 @@ import Typography from "@mui/material/Typography";
 import type { Metadata } from "next";
 import { AcceptInviteForm } from "@/components/dashboard/AcceptInviteForm";
 import { publicApiFetch } from "@/lib/admin-api";
-import { BRAND_OVERLINE_SX } from "@/theme/styles";
+import { PreferenceControls } from "@/components/PreferenceControls";
+import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
 
 export const metadata: Metadata = {
   title: "Invitación — veinticuatro studio",
@@ -33,7 +34,10 @@ export default async function InvitePage({ searchParams }: { searchParams: Promi
   const invitation = await lookupInvitation(token);
 
   return (
-    <Box sx={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, py: 4 }}>
+    <Box sx={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, py: 4, position: "relative" }}>
+      <Box sx={TOP_RIGHT_CONTROL_SX}>
+        <PreferenceControls />
+      </Box>
       <Paper elevation={0} sx={{ p: { xs: 4, sm: 5 }, width: "100%", maxWidth: 420 }}>
         <Stack spacing={3}>
           <Box sx={{ textAlign: "center" }}>

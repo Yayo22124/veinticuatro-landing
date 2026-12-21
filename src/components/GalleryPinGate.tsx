@@ -22,7 +22,7 @@ import {
   verifyGalleryPinAction,
   type VerifyPinActionState,
 } from "@/app/gallery/[slug]/actions";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { PreferenceControls } from "@/components/PreferenceControls";
 import { isTurnstileConfigured, TurnstileWidget } from "@/components/TurnstileWidget";
 import { formatGalleryTitle } from "@/lib/format";
 import { PIN_LENGTH } from "@/lib/validation";
@@ -118,7 +118,7 @@ export function GalleryPinGate({ slug }: { slug: string }) {
       }}
     >
       <Box sx={TOP_RIGHT_CONTROL_SX}>
-        <LanguageSwitcher />
+        <PreferenceControls />
       </Box>
 
       <Container maxWidth="xs">

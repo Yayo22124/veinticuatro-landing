@@ -12,7 +12,8 @@ import Typography from "@mui/material/Typography";
 import { useActionState, useState } from "react";
 import { loginAction, type LoginState } from "@/app/dashboard/actions";
 import { isTurnstileConfigured, TurnstileWidget } from "@/components/TurnstileWidget";
-import { BRAND_OVERLINE_SX } from "@/theme/styles";
+import { PreferenceControls } from "@/components/PreferenceControls";
+import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
 
 const ERRORS: Record<string, string> = {
   missing_fields: "Escribe tu correo y contraseña.",
@@ -36,8 +37,12 @@ export function AdminLoginForm({ apiConfigured }: { apiConfigured: boolean }) {
         alignItems: "center",
         justifyContent: "center",
         px: 2,
+        position: "relative",
       }}
     >
+      <Box sx={TOP_RIGHT_CONTROL_SX}>
+        <PreferenceControls />
+      </Box>
       <Paper elevation={0} sx={{ p: { xs: 4, sm: 5 }, width: "100%", maxWidth: 400 }}>
         <Stack component="form" action={formAction} spacing={3}>
           <Box sx={{ textAlign: "center" }}>

@@ -281,7 +281,7 @@ export function PortfolioSection() {
 
 export function DeliverySection() {
   return (
-    <Box component="section" aria-label="Entrega" sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5" }}>
+    <Box component="section" aria-label="Entrega" sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5", ".dark &": { backgroundColor: "#161616", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider" } }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: { xs: 6, md: 10 }, alignItems: "center" }}>
           <Box>
@@ -348,7 +348,7 @@ export function PhotobookSection() {
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr" }, gap: { xs: 5, md: 8 }, alignItems: "center" }}>
           <Box>
-            <Box sx={{ p: { xs: 1, sm: 1.5 }, backgroundColor: "#FFFFFF", border: "1px solid", borderColor: "divider", boxShadow: "0 24px 50px -30px rgba(18,18,18,0.4)", position: "relative" }}>
+            <Box sx={{ p: { xs: 1, sm: 1.5 }, backgroundColor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 24px 50px -30px rgba(18,18,18,0.4)", position: "relative" }}>
               <PhotoPlaceholder {...PHOTOBOOK.image} />
               {/* book spine */}
               <Box aria-hidden sx={{ position: "absolute", top: { xs: 8, sm: 12 }, bottom: { xs: 8, sm: 12 }, left: "50%", width: "1px", backgroundColor: "rgba(18,18,18,0.18)" }} />
@@ -615,15 +615,24 @@ export function ContactSection() {
             borderRadius: 3,
             textAlign: "center",
             background: "linear-gradient(150deg, #EFE8DE 0%, #E4DDD2 50%, #D9D1C4 100%)",
+            "--contact-accent": "#6B5E4F",
+            "--contact-muted": "#5A4E40",
+            ".dark &": {
+              background: "linear-gradient(150deg, #24201B 0%, #1E1B17 50%, #191714 100%)",
+              border: "1px solid",
+              borderColor: "divider",
+              "--contact-accent": "#B5A893",
+              "--contact-muted": "#CFC4B4",
+            },
           }}
         >
-          <Typography component="span" sx={{ ...OVERLINE_SX, color: "#6B5E4F" }}>
+          <Typography component="span" sx={{ ...OVERLINE_SX, color: "var(--contact-accent)" }}>
             {STUDIO.region}
           </Typography>
           <Typography component="h2" sx={{ mt: 2, fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.25rem", sm: "3rem", md: "3.5rem" }, lineHeight: 1.05, letterSpacing: "-0.02em" }}>
             Cuéntanos de tu evento.
           </Typography>
-          <Typography sx={{ mt: 2, mx: "auto", maxWidth: 520, color: "#5A4E40", lineHeight: 1.65 }}>
+          <Typography sx={{ mt: 2, mx: "auto", maxWidth: 520, color: "var(--contact-muted)", lineHeight: 1.65 }}>
             Escríbenos con la fecha, el lugar y el tipo de sesión. Te respondemos con disponibilidad y una cotización.
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4.5, justifyContent: "center" }}>
@@ -639,7 +648,7 @@ export function ContactSection() {
               color="inherit"
               size="large"
               startIcon={<InstagramIcon />}
-              sx={{ ...PILL_BUTTON_SX, borderColor: "rgba(18,18,18,0.2)" }}
+              sx={{ ...PILL_BUTTON_SX, borderColor: "divider" }}
             >
               Instagram
             </Button>

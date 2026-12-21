@@ -3,7 +3,7 @@ import Container from "@mui/material/Container";
 import Paper from "@mui/material/Paper";
 import type { SxProps, Theme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { PreferenceControls } from "@/components/PreferenceControls";
 import { StudioFooter } from "@/components/StudioFooter";
 import { getServerIntl } from "@/i18n/server";
 import { BRAND_OVERLINE_SX, TOP_RIGHT_CONTROL_SX } from "@/theme/styles";
@@ -46,7 +46,7 @@ export async function GalleryAccessNotice() {
     <Box sx={HOME_SHELL_SX}>
       <Box component="main" sx={HOME_MAIN_SX}>
         <Box sx={TOP_RIGHT_CONTROL_SX}>
-          <LanguageSwitcher />
+          <PreferenceControls />
         </Box>
 
         <Container maxWidth="sm">
