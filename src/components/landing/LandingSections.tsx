@@ -11,20 +11,7 @@ import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
-import {
-  ABOUT,
-  DELIVERY,
-  FAQ,
-  HERO,
-  type FinishId,
-  PHOTOBOOK,
-  PORTFOLIO,
-  PRINTS,
-  QUOTE_LINK,
-  SERVICES,
-  STUDIO,
-  whatsappLink,
-} from "@/content/landing";
+import { type FinishId, type LandingContent, whatsappLink } from "@/content/landing";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 import { DISPLAY_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
@@ -33,10 +20,14 @@ const SECTION_PY = { xs: 9, md: 14 };
 
 const PILL_BUTTON_SX = { borderRadius: 999, px: 3, py: 1.25 } as const;
 
+interface SectionProps {
+  c: LandingContent;
+}
+
 // --------------------------------------------------------------------- hero
 
-export function HeroSection() {
-  const [main, second, third] = HERO.images;
+export function HeroSection({ c }: SectionProps) {
+  const [main, second, third] = c.hero.images;
   return (
     <Box component="section" aria-labelledby="hero-title" sx={{ pt: { xs: 4, md: 8 }, pb: SECTION_PY }}>
       <Container maxWidth="lg">
@@ -52,7 +43,7 @@ export function HeroSection() {
             {/* The keyword-rich kicker is the page's single <h1> (SEO); the big
                 headline below is presentational. */}
             <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, fontWeight: 400, lineHeight: 1.6 }}>
-              {HERO.overline}
+              {c.hero.overline}
             </Typography>
             <Typography
               component="p"
@@ -65,18 +56,18 @@ export function HeroSection() {
                 letterSpacing: "-0.025em",
               }}
             >
-              Momentos reales,{" "}
+              {c.hero.headline}{" "}
               <Box component="em" sx={{ fontStyle: "italic", color: "text.secondary" }}>
-                contados con calma.
+                {c.hero.headlineAccent}
               </Box>
             </Typography>
             <Typography sx={{ mt: 3, maxWidth: 520, fontSize: { xs: "1.0625rem", md: "1.125rem" }, lineHeight: 1.65, color: "text.secondary" }}>
-              {HERO.subtitle}
+              {c.hero.subtitle}
             </Typography>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4.5 }}>
               <Button
                 component="a"
-                href={QUOTE_LINK}
+                href={c.quoteLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 variant="contained"
@@ -84,10 +75,10 @@ export function HeroSection() {
                 startIcon={<WhatsAppIcon />}
                 sx={PILL_BUTTON_SX}
               >
-                Cotizar por WhatsApp
+                {c.hero.primaryCta}
               </Button>
               <Button component="a" href="#servicios" variant="outlined" color="inherit" size="large" sx={{ ...PILL_BUTTON_SX, borderColor: "divider" }}>
-                Ver servicios
+                {c.hero.secondaryCta}
               </Button>
             </Stack>
           </Box>
@@ -98,7 +89,7 @@ export function HeroSection() {
               <PhotoPlaceholder {...second!} />
               <PhotoPlaceholder {...third!} />
               <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: "0.08em" }}>
-                {STUDIO.region}
+                {c.region}
               </Typography>
             </Stack>
           </Box>
@@ -155,15 +146,15 @@ function PriceTag({ price, note }: { price?: string; note?: string }) {
   );
 }
 
-export function ServicesSection() {
-  const [event, ...others] = SERVICES;
+export function ServicesSection({ c }: SectionProps) {
+  const [event, ...others] = c.services.items;
   return (
-    <Box component="section" id="servicios" aria-label="Servicios" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
+    <Box component="section" id="servicios" aria-label={c.sectionLabels.services} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <SectionHeading
-          overline="Servicios"
-          title="Lo que hacemos"
-          intro="Fotografía y video para bodas, XV años, eventos sociales, retratos y familias."
+          overline={c.services.overline}
+          title={c.services.title}
+          intro={c.services.intro}
         />
 
         {event && (
@@ -180,7 +171,7 @@ export function ServicesSection() {
           >
             <PhotoPlaceholder {...event.image} />
             <Box>
-              <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{event.number} · Paquete principal</Typography>
+              <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{event.number} · {c.services.mainPackage}</Typography>
               <Typography component="h3" sx={{ mt: 1, fontFamily: DISPLAY_FONT, fontSize: { xs: "1.875rem", md: "2.25rem" }, lineHeight: 1.1 }}>
                 {event.title}
               </Typography>
@@ -190,14 +181,14 @@ export function ServicesSection() {
                 <PriceTag price={event.price} note={event.priceNote} />
                 <Button
                   component="a"
-                  href={whatsappLink("Hola, me interesa la cobertura completa de evento (foto y video). ¿Tienen disponible mi fecha?")}
+                  href={whatsappLink(c.services.bookMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
                   variant="contained"
                   startIcon={<WhatsAppIcon />}
                   sx={PILL_BUTTON_SX}
                 >
-                  Apartar fecha
+                  {c.services.bookCta}
                 </Button>
               </Stack>
             </Box>
@@ -242,12 +233,12 @@ export function ServicesSection() {
 
 // ---------------------------------------------------------------- portfolio
 
-export function PortfolioSection() {
+export function PortfolioSection({ c }: SectionProps) {
   return (
-    <Box component="section" aria-label="Portafolio" sx={{ pb: SECTION_PY }}>
+    <Box component="section" aria-label={c.sectionLabels.portfolio} sx={{ pb: SECTION_PY }}>
       <Container maxWidth="lg">
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
-          <SectionHeading overline="Portafolio" title="Una mirada a nuestro trabajo" />
+          <SectionHeading overline={c.portfolio.overline} title={c.portfolio.title} />
           <Button
             component="a"
             href={STUDIO_SOCIAL_LINKS.instagram}
@@ -257,7 +248,7 @@ export function PortfolioSection() {
             endIcon={<ArrowOutwardIcon fontSize="small" />}
             sx={{ alignSelf: { xs: "flex-start", sm: "auto" }, color: "text.secondary" }}
           >
-            Ver más en Instagram
+            {c.portfolio.instagramCta}
           </Button>
         </Stack>
         <Box
@@ -268,7 +259,7 @@ export function PortfolioSection() {
             "& > *": { breakInside: "avoid", mb: { xs: "12px", md: "20px" } },
           }}
         >
-          {PORTFOLIO.map((item) => (
+          {c.portfolio.items.map((item) => (
             <PhotoPlaceholder key={item.label} {...item} />
           ))}
         </Box>
@@ -279,15 +270,15 @@ export function PortfolioSection() {
 
 // ----------------------------------------------------------------- delivery
 
-export function DeliverySection() {
+export function DeliverySection({ c }: SectionProps) {
   return (
-    <Box component="section" aria-label="Entrega" sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5", ".dark &": { backgroundColor: "#161616", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider" } }}>
+    <Box component="section" aria-label={c.sectionLabels.delivery} sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5", ".dark &": { backgroundColor: "#161616", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider" } }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: { xs: 6, md: 10 }, alignItems: "center" }}>
           <Box>
-            <SectionHeading overline="Experiencia de entrega" title={DELIVERY.title} intro={DELIVERY.intro} invert />
+            <SectionHeading overline={c.delivery.overline} title={c.delivery.title} intro={c.delivery.intro} invert />
             <Stack spacing={3} sx={{ mt: 5 }}>
-              {DELIVERY.features.map((feature, index) => (
+              {c.delivery.features.map((feature, index) => (
                 <Stack key={feature.title} direction="row" spacing={2.5}>
                   <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: "1.25rem", color: "rgba(245,245,245,0.45)", minWidth: 24 }}>
                     {index + 1}
@@ -309,7 +300,7 @@ export function DeliverySection() {
                   <Box key={dot} sx={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.18)" }} />
                 ))}
                 <Box sx={{ ml: 1.5, px: 1.5, py: 0.5, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.06)", fontSize: "0.75rem", color: "rgba(245,245,245,0.7)" }}>
-                  /gallery/tu-evento
+                  {c.delivery.mockUrl}
                 </Box>
               </Stack>
               <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: { xs: 1, sm: 1.5 } }}>
@@ -320,7 +311,7 @@ export function DeliverySection() {
             </Box>
 
             <Box sx={{ mt: 3, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 2 }}>
-              {DELIVERY.extensions.map((ext, i) => (
+              {c.delivery.extensions.map((ext, i) => (
                 <Box key={ext.period} sx={{ p: { xs: 2, sm: 2.5 }, borderLeft: i === 0 ? "none" : "1px solid rgba(255,255,255,0.12)" }}>
                   <Typography sx={{ fontSize: "0.6875rem", letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(245,245,245,0.5)" }}>
                     {ext.label}
@@ -331,7 +322,7 @@ export function DeliverySection() {
               ))}
             </Box>
             <Typography sx={{ mt: 1.5, fontSize: "0.75rem", color: "rgba(245,245,245,0.5)" }}>
-              Almacenamiento incluido de hasta 20–25 GB por evento.
+              {c.delivery.storageNote}
             </Typography>
           </Box>
         </Box>
@@ -342,26 +333,26 @@ export function DeliverySection() {
 
 // ---------------------------------------------------------------- photobook
 
-export function PhotobookSection() {
+export function PhotobookSection({ c }: SectionProps) {
   return (
-    <Box component="section" id="fotolibro" aria-label="Fotolibro" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
+    <Box component="section" id="fotolibro" aria-label={c.sectionLabels.photobook} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr" }, gap: { xs: 5, md: 8 }, alignItems: "center" }}>
           <Box>
             <Box sx={{ p: { xs: 1, sm: 1.5 }, backgroundColor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 24px 50px -30px rgba(18,18,18,0.4)", position: "relative" }}>
-              <PhotoPlaceholder {...PHOTOBOOK.image} />
+              <PhotoPlaceholder {...c.photobook.image} />
               {/* book spine */}
               <Box aria-hidden sx={{ position: "absolute", top: { xs: 8, sm: 12 }, bottom: { xs: 8, sm: 12 }, left: "50%", width: "1px", backgroundColor: "rgba(18,18,18,0.18)" }} />
             </Box>
           </Box>
 
           <Box>
-            <SectionHeading overline="Fotolibro" title={PHOTOBOOK.title} intro={PHOTOBOOK.intro} />
+            <SectionHeading overline={c.photobook.overline} title={c.photobook.title} intro={c.photobook.intro} />
             <Typography sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: { xs: "2rem", md: "2.5rem" }, lineHeight: 1 }}>
-              {PHOTOBOOK.price}
+              {c.photobook.price}
             </Typography>
             <Box component="dl" sx={{ m: 0, mt: 3 }}>
-              {PHOTOBOOK.specs.map((spec) => (
+              {c.photobook.specs.map((spec) => (
                 <Box key={spec.label} sx={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
                   <Box component="dt" sx={{ fontSize: "0.875rem", fontWeight: 500 }}>{spec.label}</Box>
                   <Box component="dd" sx={{ m: 0, fontSize: "0.875rem", color: "text.secondary" }}>{spec.value}</Box>
@@ -369,23 +360,23 @@ export function PhotobookSection() {
               ))}
             </Box>
             <Typography component="h3" sx={{ ...OVERLINE_SX, mt: 4 }}>
-              Cómo se entrega
+              {c.photobook.stepsTitle}
             </Typography>
             <Box component="ol" sx={{ m: 0, mt: 1.5, pl: 2.5, color: "text.secondary", "& li": { py: 0.5, lineHeight: 1.55 } }}>
-              {PHOTOBOOK.steps.map((step) => (
+              {c.photobook.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </Box>
             <Button
               component="a"
-              href={whatsappLink("Hola, me interesa el fotolibro de 25 × 51 cm. ¿Me dan informes?")}
+              href={whatsappLink(c.photobook.ctaMessage)}
               target="_blank"
               rel="noopener noreferrer"
               variant="outlined"
               color="inherit"
               sx={{ ...PILL_BUTTON_SX, mt: 4, borderColor: "divider" }}
             >
-              Pedir mi fotolibro
+              {c.photobook.cta}
             </Button>
           </Box>
         </Box>
@@ -410,17 +401,18 @@ const FRAME_STYLES: Record<FinishId, (content: ReactNode) => ReactNode> = {
   ),
 };
 
-export function PrintsSection() {
-  const maxEdge = Math.max(...PRINTS.sizes.map((s) => s.longEdge));
+export function PrintsSection({ c }: SectionProps) {
+  const { prints } = c;
+  const maxEdge = Math.max(...prints.sizes.map((s) => s.longEdge));
   const tones = ["sage", "sand", "stone"] as const;
   return (
-    <Box component="section" id="impresos" aria-label="Cuadros impresos" sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
+    <Box component="section" id="impresos" aria-label={c.sectionLabels.prints} sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
-        <SectionHeading overline="Impresos" title={PRINTS.title} intro={PRINTS.intro} />
+        <SectionHeading overline={prints.overline} title={prints.title} intro={prints.intro} />
 
         {/* The three finishes, side by side */}
         <Box sx={{ mt: { xs: 6, md: 8 }, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: { xs: 5, sm: 3, md: 5 } }}>
-          {PRINTS.finishes.map((finish, i) => (
+          {prints.finishes.map((finish, i) => (
             <Box key={finish.id}>
               <Box sx={{ px: { xs: 4, sm: 1, md: 3 } }} aria-hidden>
                 {FRAME_STYLES[finish.id](<PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />)}
@@ -430,8 +422,8 @@ export function PrintsSection() {
               <Typography sx={{ mt: 1, color: "text.secondary", fontSize: "0.9375rem", lineHeight: 1.6 }}>{finish.text}</Typography>
               {finish.id === "mariaLuisa" && (
                 <Box sx={{ mt: 2 }}>
-                  <Stack direction="row" spacing={1} aria-label="Paleta de colores para la María Luisa (por definir)">
-                    {PRINTS.matPalette.map((swatch) => (
+                  <Stack direction="row" spacing={1} aria-label={prints.matPaletteLabel}>
+                    {prints.matPalette.map((swatch) => (
                       <Box
                         key={swatch.name}
                         title={swatch.name}
@@ -440,7 +432,7 @@ export function PrintsSection() {
                     ))}
                   </Stack>
                   <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
-                    Paleta de colores disponible próximamente.
+                    {prints.matPaletteSoon}
                   </Typography>
                 </Box>
               )}
@@ -450,7 +442,7 @@ export function PrintsSection() {
 
         {/* Sizes drawn to scale (3:2) */}
         <Stack direction="row" spacing={{ xs: 1.5, sm: 3, md: 5 }} sx={{ mt: { xs: 8, md: 10 }, alignItems: "flex-end", justifyContent: "center" }} aria-hidden>
-          {PRINTS.sizes.map((size, i) => (
+          {prints.sizes.map((size, i) => (
             <Box key={size.cm} sx={{ width: `${(size.longEdge / maxEdge) * 26}%`, minWidth: 64 }}>
               <PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />
               <Typography sx={{ mt: 1.5, textAlign: "center", fontSize: { xs: "0.75rem", sm: "0.8125rem" }, fontWeight: 500 }}>
@@ -479,12 +471,12 @@ export function PrintsSection() {
               letterSpacing: { xs: "0.08em", sm: "0.18em" },
             }}
           >
-            <span>Medida</span>
-            {PRINTS.finishes.map((finish) => (
+            <span>{prints.sizeColumn}</span>
+            {prints.finishes.map((finish) => (
               <span key={finish.id} style={{ textAlign: "right" }}>{finish.name}</span>
             ))}
           </Box>
-          {PRINTS.sizes.map((size, i) => (
+          {prints.sizes.map((size, i) => (
             <Box
               key={size.cm}
               sx={{
@@ -504,7 +496,7 @@ export function PrintsSection() {
                   {size.cm}
                 </Typography>
               </Box>
-              {PRINTS.finishes.map((finish) => (
+              {prints.finishes.map((finish) => (
                 <Typography key={finish.id} sx={{ textAlign: "right", fontSize: { xs: "0.875rem", sm: "1.0625rem" } }}>
                   {size.prices[finish.id]}
                 </Typography>
@@ -514,17 +506,17 @@ export function PrintsSection() {
         </Box>
 
         <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mt: 4, alignItems: { sm: "center" }, justifyContent: "space-between" }}>
-          <Typography variant="caption" color="text.secondary">Precios en pesos mexicanos (MXN), proporción 3:2.</Typography>
+          <Typography variant="caption" color="text.secondary">{prints.priceNote}</Typography>
           <Button
             component="a"
-            href={whatsappLink("Hola, me interesa un cuadro impreso. ¿Me pueden dar informes?")}
+            href={whatsappLink(prints.ctaMessage)}
             target="_blank"
             rel="noopener noreferrer"
             variant="outlined"
             color="inherit"
             sx={{ ...PILL_BUTTON_SX, borderColor: "divider", alignSelf: { xs: "flex-start", sm: "auto" } }}
           >
-            Pedir un cuadro
+            {prints.cta}
           </Button>
         </Stack>
       </Container>
@@ -534,13 +526,13 @@ export function PrintsSection() {
 
 // -------------------------------------------------------------------- about
 
-export function AboutSection() {
+export function AboutSection({ c }: SectionProps) {
   return (
-    <Box component="section" id="nosotros" aria-label="Nosotros" sx={{ py: SECTION_PY, borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
+    <Box component="section" id="nosotros" aria-label={c.sectionLabels.about} sx={{ py: SECTION_PY, borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1.1fr" }, gap: { xs: 6, md: 10 }, alignItems: "start" }}>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: { xs: 1.5, sm: 2 } }}>
-            {ABOUT.people.map((person, i) => (
+            {c.about.people.map((person, i) => (
               <Box key={person.name} sx={{ mt: i === 1 ? { xs: 4, md: 8 } : 0 }}>
                 <PhotoPlaceholder {...person.image} />
                 <Typography sx={{ mt: 1.5, fontWeight: 500 }}>{person.name}</Typography>
@@ -550,8 +542,8 @@ export function AboutSection() {
           </Box>
 
           <Box>
-            <SectionHeading overline="Nosotros" title={ABOUT.title} />
-            {ABOUT.paragraphs.map((p) => (
+            <SectionHeading overline={c.about.overline} title={c.about.title} />
+            {c.about.paragraphs.map((p) => (
               <Typography key={p} sx={{ mt: 2.5, color: "text.secondary", lineHeight: 1.7, fontSize: { md: "1.0625rem" } }}>
                 {p}
               </Typography>
@@ -565,13 +557,13 @@ export function AboutSection() {
 
 // ---------------------------------------------------------------------- faq
 
-export function FaqSection() {
+export function FaqSection({ c }: SectionProps) {
   return (
-    <Box component="section" id="faq" aria-label="Preguntas frecuentes" sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
+    <Box component="section" id="faq" aria-label={c.sectionLabels.faq} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="md">
-        <SectionHeading overline="FAQ" title="Preguntas frecuentes" align="center" />
+        <SectionHeading overline={c.faq.overline} title={c.faq.title} align="center" />
         <Box sx={{ mt: { xs: 5, md: 7 } }}>
-          {FAQ.map((item) => (
+          {c.faq.items.map((item) => (
             <Accordion
               key={item.q}
               disableGutters
@@ -604,9 +596,9 @@ export function FaqSection() {
 
 // ------------------------------------------------------------------ contact
 
-export function ContactSection() {
+export function ContactSection({ c }: SectionProps) {
   return (
-    <Box component="section" id="contacto" aria-label="Contacto" sx={{ pb: { xs: 4, md: 6 } }}>
+    <Box component="section" id="contacto" aria-label={c.sectionLabels.contact} sx={{ pb: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
         <Box
           sx={{
@@ -627,16 +619,16 @@ export function ContactSection() {
           }}
         >
           <Typography component="span" sx={{ ...OVERLINE_SX, color: "var(--contact-accent)" }}>
-            {STUDIO.region}
+            {c.region}
           </Typography>
           <Typography component="h2" sx={{ mt: 2, fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.25rem", sm: "3rem", md: "3.5rem" }, lineHeight: 1.05, letterSpacing: "-0.02em" }}>
-            Cuéntanos de tu evento.
+            {c.contact.title}
           </Typography>
           <Typography sx={{ mt: 2, mx: "auto", maxWidth: 520, color: "var(--contact-muted)", lineHeight: 1.65 }}>
-            Escríbenos con la fecha, el lugar y el tipo de sesión. Te respondemos con disponibilidad y una cotización.
+            {c.contact.text}
           </Typography>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4.5, justifyContent: "center" }}>
-            <Button component="a" href={QUOTE_LINK} target="_blank" rel="noopener noreferrer" variant="contained" size="large" startIcon={<WhatsAppIcon />} sx={PILL_BUTTON_SX}>
+            <Button component="a" href={c.quoteLink} target="_blank" rel="noopener noreferrer" variant="contained" size="large" startIcon={<WhatsAppIcon />} sx={PILL_BUTTON_SX}>
               {STUDIO_SOCIAL_LINKS.whatsappDisplay}
             </Button>
             <Button

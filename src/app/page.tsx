@@ -14,7 +14,8 @@ import {
   PrintsSection,
   ServicesSection,
 } from "@/components/landing/LandingSections";
-import { STUDIO } from "@/content/landing";
+import { getLandingContent, STUDIO } from "@/content/landing";
+import { getRequestLocale } from "@/i18n/server";
 import { OG_IMAGE } from "@/lib/site";
 import { buildLandingJsonLd } from "@/lib/structured-data";
 
@@ -87,23 +88,24 @@ export const metadata: Metadata = {
 
 const JSON_LD = buildLandingJsonLd(DESCRIPTION);
 
-export default function HomePage() {
+export default async function HomePage() {
+  const c = getLandingContent(await getRequestLocale());
   return (
     <Box className={display.variable} sx={{ minHeight: "100dvh", backgroundColor: "background.default" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
-      <LandingNavbar />
+      <LandingNavbar nav={c.nav} quoteLink={c.quoteLink} />
       <Box component="main">
-        <HeroSection />
-        <ServicesSection />
-        <PortfolioSection />
-        <DeliverySection />
-        <PhotobookSection />
-        <PrintsSection />
-        <AboutSection />
-        <FaqSection />
-        <ContactSection />
+        <HeroSection c={c} />
+        <ServicesSection c={c} />
+        <PortfolioSection c={c} />
+        <DeliverySection c={c} />
+        <PhotobookSection c={c} />
+        <PrintsSection c={c} />
+        <AboutSection c={c} />
+        <FaqSection c={c} />
+        <ContactSection c={c} />
       </Box>
-      <StudioFooter tagline={`Fotografía y video · ${STUDIO.region}`} />
+      <StudioFooter tagline={c.footerTagline} />
     </Box>
   );
 }

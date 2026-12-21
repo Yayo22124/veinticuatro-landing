@@ -1,4 +1,9 @@
-import { FAQ, PHOTOBOOK, PRINTS, SERVICES, STUDIO } from "@/content/landing";
+import { getLandingContent, STUDIO } from "@/content/landing";
+
+// Structured data stays in Spanish: it describes the business for search engines.
+const { faq, photobook: PHOTOBOOK, prints: PRINTS, services } = getLandingContent("es");
+const FAQ = faq.items;
+const SERVICES = services.items;
 import { OG_IMAGE, SITE_URL } from "@/lib/site";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 
