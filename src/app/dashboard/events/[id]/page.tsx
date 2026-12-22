@@ -4,6 +4,7 @@ import { getServerIntl } from "@/i18n/server";
 import { notFound, redirect } from "next/navigation";
 import { AdminShell } from "@/components/dashboard/AdminShell";
 import { EventDetail } from "@/components/dashboard/EventDetail";
+import type { EventDocumentsData } from "@/components/dashboard/documents/EventDocuments";
 import {
   AdminApiError,
   type AdminAsset,
@@ -12,6 +13,22 @@ import {
   getAdminToken,
   getCurrentUser,
 } from "@/lib/admin-api";
+import type { ContractOverview, ContractTerms, EventDocument } from "@/lib/contract-types";
+
+/** Documents and contract load on their own: a failure there never hides the gallery tools. */
+async function loadDocuments(id: string): Promise<{ data: EventDocumentsData | null; error: string | null }> {
+  const path = `/api/admin/events/${encodeURIComponent(id)}`;
+  try {
+    const [docs, contract] = await Promise.all([
+      adminFetch<{ documents: EventDocument[]; contract: ContractOverview }>(`${path}/documents`),
+      adminFetch<{ contract: ContractOverview; defaults: ContractTerms }>(`${path}/contract`),
+    ]);
+    return { data: { documents: docs.documents, contract: docs.contract, defaults: contract.defaults }, error: null };
+  } catch (err) {
+    if (err instanceof AdminApiError) return { data: null, error: err.code };
+    throw err;
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const intl = await getServerIntl();
@@ -42,10 +59,16 @@ export default async function AdminEventPage({ params }: { params: Promise<{ id:
     );
   }
 
-  const user = await getCurrentUser();
+  const [user, documents] = await Promise.all([getCurrentUser(), loadDocuments(id)]);
   return (
     <AdminShell>
-      <EventDetail event={data.event} assets={data.assets} role={user.role} />
+      <EventDetail
+        event={data.event}
+        assets={data.assets}
+        role={user.role}
+        documents={documents.data}
+        documentsError={documents.error}
+      />
     </AdminShell>
   );
 }

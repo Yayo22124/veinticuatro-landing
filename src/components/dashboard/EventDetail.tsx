@@ -16,6 +16,8 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -26,7 +28,7 @@ import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   deleteAssetAction,
@@ -37,6 +39,7 @@ import {
 } from "@/app/dashboard/actions";
 import { BatchUploader } from "@/components/dashboard/BatchUploader";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
+import { EventDocuments, type EventDocumentsData } from "@/components/dashboard/documents/EventDocuments";
 import { PhotoManager } from "@/components/dashboard/PhotoManager";
 import type { AdminAsset, AdminEvent, UserRole } from "@/lib/admin-api";
 import { formatStorage, LIFECYCLE_COLORS } from "@/lib/admin-format";
@@ -62,10 +65,17 @@ interface EventDetailProps {
   event: AdminEvent;
   assets: AdminAsset[];
   role: UserRole;
+  documents: EventDocumentsData | null;
+  documentsError: string | null;
 }
 
-export function EventDetail({ event, assets, role }: EventDetailProps) {
+export function EventDetail({ event, assets, role, documents, documentsError }: EventDetailProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get("tab") === "docs" ? "docs" : "gallery";
+  const selectTab = (next: "gallery" | "docs") =>
+    router.replace(next === "docs" ? `${pathname}?tab=docs` : pathname, { scroll: false });
   const { intl, t, error: errorText, date, number, lifecycle, extension, daysLeft } = useDashboardIntl();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -235,7 +245,7 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
         <Stat
           label={t("dash.event.stat.client")}
           value={event.clientName ?? "—"}
-          hint={event.clientEmail ?? t("dash.event.stat.noEmail")}
+          hint={[event.clientEmail, event.clientPhone].filter(Boolean).join(" · ") || t("dash.event.stat.noEmail")}
         />
         <Stat
           label={t("dash.event.stat.expires")}
@@ -244,6 +254,27 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
         />
       </Stack>
 
+      <Tabs
+        value={tab}
+        onChange={(_, next) => selectTab(next)}
+        sx={{ borderBottom: 1, borderColor: "divider" }}
+        aria-label={t("dash.event.tabs.label")}
+      >
+        <Tab value="gallery" label={t("dash.event.tabs.gallery")} />
+        <Tab
+          value="docs"
+          label={
+            documents && documents.contract.status !== "none"
+              ? `${t("dash.event.tabs.docs")} · ${t(`dash.contract.status.${documents.contract.status}`)}`
+              : t("dash.event.tabs.docs")
+          }
+        />
+      </Tabs>
+
+      {tab === "docs" && <EventDocuments event={event} data={documents} loadError={documentsError} />}
+
+      {tab === "gallery" && (
+      <>
       <BatchUploader eventId={event.id} remainingBytes={event.quotaBytes - event.totalBytes} />
 
       <Paper elevation={0} sx={{ p: 3 }}>
@@ -323,6 +354,8 @@ export function EventDetail({ event, assets, role }: EventDetailProps) {
           </TableBody>
         </Table>
       </TableContainer>
+      )}
+      </>
       )}
 
       <Paper elevation={0} sx={{ p: 3, borderColor: "error.light" }}>
