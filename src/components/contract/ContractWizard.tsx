@@ -1,16 +1,19 @@
 "use client";
 
 import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
+import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import CircularProgress from "@mui/material/CircularProgress";
 import Container from "@mui/material/Container";
+import Dialog from "@mui/material/Dialog";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
@@ -24,7 +27,7 @@ import StepLabel from "@mui/material/StepLabel";
 import Stepper from "@mui/material/Stepper";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
-import { type ReactNode, useRef, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 import { useIntl } from "react-intl";
 import {
   clientContractPdfAction,
@@ -113,24 +116,94 @@ export function ContractUnavailable({ reason, title }: { reason: "not_found" | "
   );
 }
 
-function ContractFrame({ html, title }: { html: string; title: string }) {
+/** Width the contract page is laid out at (letter page plus margins), then scaled down to fit. */
+const PAGE_WIDTH = 860;
+
+/**
+ * Renders the contract at desktop width and scales it as a whole to the space
+ * available, so narrow screens see the same page smaller (no reflow, no
+ * horizontal scroll). The iframe scrolls vertically inside the box.
+ */
+function ScaledFrame({ html, title }: { html: string; title: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const scale = size ? Math.min(1, size.width / PAGE_WIDTH) : 1;
   return (
-    <Box
-      component="iframe"
-      title={title}
-      // Static contract HTML: no scripts, no same-origin access.
-      sandbox=""
-      srcDoc={html}
-      sx={{
-        width: "100%",
-        height: { xs: "65vh", sm: "70vh" },
-        border: 1,
-        borderColor: "divider",
-        borderRadius: 2,
-        bgcolor: "#fff",
-        display: "block",
-      }}
-    />
+    <Box ref={boxRef} sx={{ position: "absolute", inset: 0, overflow: "hidden", bgcolor: "#e9e8e5" }}>
+      {size && (
+        <Box
+          component="iframe"
+          title={title}
+          // Static contract HTML: no scripts, no same-origin access.
+          sandbox=""
+          srcDoc={html}
+          sx={{
+            position: "absolute",
+            top: 0,
+            left: Math.max(0, (size.width - PAGE_WIDTH * scale) / 2),
+            width: PAGE_WIDTH,
+            height: size.height / scale,
+            border: 0,
+            display: "block",
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        />
+      )}
+    </Box>
+  );
+}
+
+function ContractFrame({ html, title }: { html: string; title: string }) {
+  const intl = useIntl();
+  const [fullscreen, setFullscreen] = useState(false);
+  return (
+    <Box>
+      <Box
+        sx={{
+          position: "relative",
+          height: { xs: "60vh", sm: "70vh" },
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 2,
+          overflow: "hidden",
+        }}
+      >
+        <ScaledFrame html={html} title={title} />
+      </Box>
+      <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
+        <Button size="small" startIcon={<OpenInFullIcon />} onClick={() => setFullscreen(true)}>
+          {intl.formatMessage({ id: "contract.read.fullscreen" })}
+        </Button>
+      </Stack>
+      <Dialog fullScreen open={fullscreen} onClose={() => setFullscreen(false)}>
+        <Stack
+          direction="row"
+          sx={{ alignItems: "center", gap: 1, px: 1, py: 0.5, borderBottom: 1, borderColor: "divider" }}
+        >
+          <IconButton onClick={() => setFullscreen(false)} aria-label={intl.formatMessage({ id: "contract.read.closeFullscreen" })}>
+            <CloseIcon />
+          </IconButton>
+          <Typography variant="subtitle1" sx={{ flex: 1 }}>
+            {title}
+          </Typography>
+        </Stack>
+        <Box sx={{ position: "relative", flex: 1 }}>
+          <ScaledFrame html={html} title={title} />
+        </Box>
+      </Dialog>
+    </Box>
   );
 }
 
