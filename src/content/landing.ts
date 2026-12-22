@@ -14,6 +14,21 @@ export interface PlaceholderSpec {
   label: string;
   ratio: "3:2" | "2:3" | "4:5" | "16:9" | "1:1" | "9:16" | "2:1";
   tone: PlaceholderTone;
+  /**
+   * Photo slot in public/landing (file name without extension). When the file
+   * exists it replaces the placeholder; see public/landing/README.md.
+   */
+  photo?: string;
+  /** Alt text for the real photo (defaults to the label). */
+  alt?: string;
+}
+
+export interface PortfolioCollection {
+  id: "preboda" | "xv";
+  title: string;
+  text: string;
+  /** Shown while there are no photos in the series. */
+  placeholders: PlaceholderSpec[];
 }
 
 export const STUDIO = {
@@ -100,7 +115,16 @@ export interface LandingContent {
     bookMessage: string;
     items: Service[];
   };
-  portfolio: { overline: string; title: string; instagramCta: string; items: PlaceholderSpec[] };
+  marquee: string[];
+  showcase: { overline: string; title: string; text: string; image: PlaceholderSpec };
+  portfolio: {
+    overline: string;
+    title: string;
+    intro: string;
+    instagramCta: string;
+    scrollHint: string;
+    collections: PortfolioCollection[];
+  };
   delivery: {
     overline: string;
     title: string;
@@ -135,6 +159,8 @@ export interface LandingContent {
     priceNote: string;
     cta: string;
     ctaMessage: string;
+    /** One photo shown inside every frame and size. */
+    image: PlaceholderSpec;
   };
   about: {
     overline: string;
@@ -154,6 +180,7 @@ export interface LandingContent {
     about: string;
     faq: string;
     contact: string;
+    showcase: string;
   };
 }
 
@@ -190,10 +217,17 @@ const ES: LandingContent = {
     primaryCta: "Cotizar por WhatsApp",
     secondaryCta: "Ver servicios",
     images: [
-      { label: "Foto: Boda en exterior", ratio: "4:5", tone: "sand" },
-      { label: "Foto: Retrato familiar", ratio: "3:2", tone: "sage" },
-      { label: "Foto: XV años", ratio: "3:2", tone: "dusk" },
+      { label: "Foto: Preboda", ratio: "4:5", tone: "sand", photo: "hero-principal", alt: "Sesión preboda de veinticuatro studio" },
+      { label: "Foto: XV años", ratio: "3:2", tone: "dusk", photo: "hero-2", alt: "Retrato de XV años" },
+      { label: "Foto: Preboda · detalle", ratio: "3:2", tone: "sage", photo: "hero-3", alt: "Detalle de una sesión preboda" },
     ],
+  },
+  marquee: ["Preboda", "XV años", "Bodas", "Retratos", "Familias", "Video"],
+  showcase: {
+    overline: "Nuestra mirada",
+    title: "Cada historia tiene su propio ritmo.",
+    text: "Observamos primero, fotografiamos después: luz natural, gestos reales y el lugar como parte de la historia.",
+    image: { label: "Foto: Escena principal", ratio: "16:9", tone: "ink", photo: "escena", alt: "Pareja en su sesión preboda" },
   },
   services: {
     overline: "Servicios",
@@ -218,7 +252,7 @@ const ES: LandingContent = {
         ],
         price: EVENT_PRICE,
         priceNote: "Foto y video",
-        image: { label: "Foto: Boda · cobertura completa", ratio: "16:9", tone: "sand" },
+        image: { label: "Foto: XV años · evento", ratio: "16:9", tone: "dusk", photo: "servicio-eventos", alt: "Cobertura de un evento de XV años" },
       },
       {
         id: "retratos",
@@ -228,21 +262,39 @@ const ES: LandingContent = {
           "Sesiones individuales, en pareja, familiares y con mascotas en locaciones naturales o en exterior.",
         tags: ["Individual", "Pareja", "Familia", "Con mascotas"],
         priceNote: "Cotización según la sesión",
-        image: { label: "Foto: Sesión familiar en exterior", ratio: "4:5", tone: "sage" },
+        image: { label: "Foto: Sesión preboda", ratio: "4:5", tone: "sage", photo: "servicio-sesiones", alt: "Sesión de pareja en exterior" },
       },
     ],
   },
   portfolio: {
     overline: "Portafolio",
     title: "Una mirada a nuestro trabajo",
+    intro: "Dos historias recientes, foto por foto.",
     instagramCta: "Ver más en Instagram",
-    items: [
-      { label: "Foto: Boda · primer baile", ratio: "4:5", tone: "sand" },
-      { label: "Foto: XV años · retrato", ratio: "3:2", tone: "dusk" },
-      { label: "Foto: Familia en el bosque", ratio: "3:2", tone: "sage" },
-      { label: "Foto: Boda · detalles", ratio: "2:3", tone: "ink" },
-      { label: "Foto: Pareja al atardecer", ratio: "4:5", tone: "stone" },
-      { label: "Foto: Retrato con mascota", ratio: "3:2", tone: "sage" },
+    scrollHint: "Desliza",
+    collections: [
+      {
+        id: "preboda",
+        title: "Preboda",
+        text: "Una sesión sin prisa, en los lugares que cuentan su historia.",
+        placeholders: [
+          { label: "Foto: Preboda", ratio: "4:5", tone: "sand" },
+          { label: "Foto: Preboda", ratio: "3:2", tone: "stone" },
+          { label: "Foto: Preboda", ratio: "4:5", tone: "sage" },
+          { label: "Foto: Preboda", ratio: "3:2", tone: "sand" },
+        ],
+      },
+      {
+        id: "xv",
+        title: "XV años",
+        text: "El día completo: la preparación, la ceremonia y la fiesta.",
+        placeholders: [
+          { label: "Foto: XV años", ratio: "3:2", tone: "dusk" },
+          { label: "Foto: XV años", ratio: "4:5", tone: "ink" },
+          { label: "Foto: XV años", ratio: "3:2", tone: "dusk" },
+          { label: "Foto: XV años", ratio: "4:5", tone: "stone" },
+        ],
+      },
     ],
   },
   delivery: {
@@ -291,7 +343,7 @@ const ES: LandingContent = {
     ],
     cta: "Pedir mi fotolibro",
     ctaMessage: "Hola, me interesa el fotolibro de 25 × 51 cm. ¿Me dan informes?",
-    image: { label: "Fotolibro abierto · 25 × 51 cm", ratio: "2:1", tone: "sand" },
+    image: { label: "Fotolibro abierto · 25 × 51 cm", ratio: "2:1", tone: "sand", photo: "fotolibro", alt: "Fotolibro abierto de 25 × 51 cm" },
   },
   prints: {
     overline: "Impresos",
@@ -310,6 +362,7 @@ const ES: LandingContent = {
     priceNote: "Precios en pesos mexicanos (MXN), proporción 3:2.",
     cta: "Pedir un cuadro",
     ctaMessage: "Hola, me interesa un cuadro impreso. ¿Me pueden dar informes?",
+    image: { label: "Preview 3:2", ratio: "3:2", tone: "sand", photo: "cuadro", alt: "Fotografía de ejemplo para cuadro" },
   },
   about: {
     overline: "Nosotros",
@@ -319,8 +372,8 @@ const ES: LandingContent = {
       "Nos interesa lo que de verdad pasa: la gente, la luz y el lugar. Buscamos imágenes naturales y atemporales para personas, familias y eventos.",
     ],
     people: [
-      { name: "Eli Haziel", role: "Fotografía y video", image: { label: "Retrato: Eli Haziel", ratio: "4:5", tone: "stone" } },
-      { name: "Alejandro", role: "Fotografía y video", image: { label: "Retrato: Alejandro", ratio: "4:5", tone: "sand" } },
+      { name: "Eli Haziel", role: "Fotografía y video", image: { label: "Retrato: Eli Haziel", ratio: "4:5", tone: "stone", photo: "eli", alt: "Retrato de Eli Haziel" } },
+      { name: "Alejandro", role: "Fotografía y video", image: { label: "Retrato: Alejandro", ratio: "4:5", tone: "sand", photo: "alejandro", alt: "Retrato de Alejandro" } },
     ],
   },
   faq: {
@@ -367,6 +420,7 @@ const ES: LandingContent = {
     about: "Nosotros",
     faq: "Preguntas frecuentes",
     contact: "Contacto",
+    showcase: "Nuestra mirada",
   },
 };
 
@@ -403,10 +457,17 @@ const EN: LandingContent = {
     primaryCta: "Get a quote on WhatsApp",
     secondaryCta: "See services",
     images: [
-      { label: "Photo: Outdoor wedding", ratio: "4:5", tone: "sand" },
-      { label: "Photo: Family portrait", ratio: "3:2", tone: "sage" },
-      { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk" },
+      { label: "Photo: Engagement session", ratio: "4:5", tone: "sand", photo: "hero-principal", alt: "Engagement session by veinticuatro studio" },
+      { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk", photo: "hero-2", alt: "Quinceañera portrait" },
+      { label: "Photo: Engagement · detail", ratio: "3:2", tone: "sage", photo: "hero-3", alt: "Detail from an engagement session" },
     ],
+  },
+  marquee: ["Engagement", "Quinceañeras", "Weddings", "Portraits", "Families", "Video"],
+  showcase: {
+    overline: "How we see",
+    title: "Every story has its own pace.",
+    text: "We watch first and shoot second: natural light, real gestures and the place as part of the story.",
+    image: { label: "Photo: Main scene", ratio: "16:9", tone: "ink", photo: "escena", alt: "Couple during their engagement session" },
   },
   services: {
     overline: "Services",
@@ -431,7 +492,7 @@ const EN: LandingContent = {
         ],
         price: EVENT_PRICE,
         priceNote: "Photo and video",
-        image: { label: "Photo: Wedding · full coverage", ratio: "16:9", tone: "sand" },
+        image: { label: "Photo: Quinceañera · event", ratio: "16:9", tone: "dusk", photo: "servicio-eventos", alt: "Quinceañera event coverage" },
       },
       {
         id: "retratos",
@@ -440,21 +501,39 @@ const EN: LandingContent = {
         description: "Individual, couple, family and pet sessions in natural or outdoor locations.",
         tags: ["Individual", "Couple", "Family", "With pets"],
         priceNote: "Quoted per session",
-        image: { label: "Photo: Outdoor family session", ratio: "4:5", tone: "sage" },
+        image: { label: "Photo: Engagement session", ratio: "4:5", tone: "sage", photo: "servicio-sesiones", alt: "Outdoor couple session" },
       },
     ],
   },
   portfolio: {
     overline: "Portfolio",
     title: "A look at our work",
+    intro: "Two recent stories, photo by photo.",
     instagramCta: "See more on Instagram",
-    items: [
-      { label: "Photo: Wedding · first dance", ratio: "4:5", tone: "sand" },
-      { label: "Photo: Quinceañera · portrait", ratio: "3:2", tone: "dusk" },
-      { label: "Photo: Family in the forest", ratio: "3:2", tone: "sage" },
-      { label: "Photo: Wedding · details", ratio: "2:3", tone: "ink" },
-      { label: "Photo: Couple at sunset", ratio: "4:5", tone: "stone" },
-      { label: "Photo: Portrait with pet", ratio: "3:2", tone: "sage" },
+    scrollHint: "Scroll",
+    collections: [
+      {
+        id: "preboda",
+        title: "Engagement",
+        text: "An unhurried session, in the places that tell their story.",
+        placeholders: [
+          { label: "Photo: Engagement", ratio: "4:5", tone: "sand" },
+          { label: "Photo: Engagement", ratio: "3:2", tone: "stone" },
+          { label: "Photo: Engagement", ratio: "4:5", tone: "sage" },
+          { label: "Photo: Engagement", ratio: "3:2", tone: "sand" },
+        ],
+      },
+      {
+        id: "xv",
+        title: "Quinceañera",
+        text: "The whole day: getting ready, the ceremony and the party.",
+        placeholders: [
+          { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk" },
+          { label: "Photo: Quinceañera", ratio: "4:5", tone: "ink" },
+          { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk" },
+          { label: "Photo: Quinceañera", ratio: "4:5", tone: "stone" },
+        ],
+      },
     ],
   },
   delivery: {
@@ -503,7 +582,7 @@ const EN: LandingContent = {
     ],
     cta: "Order my photobook",
     ctaMessage: "Hi, I'm interested in the 25 × 51 cm photobook. Could you send me details?",
-    image: { label: "Open photobook · 25 × 51 cm", ratio: "2:1", tone: "sand" },
+    image: { label: "Open photobook · 25 × 51 cm", ratio: "2:1", tone: "sand", photo: "fotolibro", alt: "Open 25 × 51 cm photobook" },
   },
   prints: {
     overline: "Prints",
@@ -522,6 +601,7 @@ const EN: LandingContent = {
     priceNote: "Prices in Mexican pesos (MXN), 3:2 ratio.",
     cta: "Order a print",
     ctaMessage: "Hi, I'm interested in a framed print. Could you send me details?",
+    image: { label: "Preview 3:2", ratio: "3:2", tone: "sand", photo: "cuadro", alt: "Sample photo for a framed print" },
   },
   about: {
     overline: "About",
@@ -531,8 +611,8 @@ const EN: LandingContent = {
       "We care about what really happens: the people, the light and the place. We aim for natural, timeless images of people, families and events.",
     ],
     people: [
-      { name: "Eli Haziel", role: "Photo & video", image: { label: "Portrait: Eli Haziel", ratio: "4:5", tone: "stone" } },
-      { name: "Alejandro", role: "Photo & video", image: { label: "Portrait: Alejandro", ratio: "4:5", tone: "sand" } },
+      { name: "Eli Haziel", role: "Photo & video", image: { label: "Portrait: Eli Haziel", ratio: "4:5", tone: "stone", photo: "eli", alt: "Portrait of Eli Haziel" } },
+      { name: "Alejandro", role: "Photo & video", image: { label: "Portrait: Alejandro", ratio: "4:5", tone: "sand", photo: "alejandro", alt: "Portrait of Alejandro" } },
     ],
   },
   faq: {
@@ -579,6 +659,7 @@ const EN: LandingContent = {
     about: "About",
     faq: "Frequently asked questions",
     contact: "Contact",
+    showcase: "How we see",
   },
 };
 

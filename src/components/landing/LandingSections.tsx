@@ -11,8 +11,11 @@ import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
-import { type FinishId, type LandingContent, whatsappLink } from "@/content/landing";
+import { type FinishId, type LandingContent, type PlaceholderSpec, whatsappLink } from "@/content/landing";
+import { landingSeries } from "@/content/landing-photos";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
+import { LandingPhoto } from "./LandingPhoto";
+import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene } from "./motion";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 import { DISPLAY_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
 
@@ -26,45 +29,75 @@ interface SectionProps {
 
 // --------------------------------------------------------------------- hero
 
+// Keyframes live in landing.css (imported by the page).
+const wordIn = "landing-word-in";
+const fadeUp = "landing-fade-up";
+const unveil = "landing-unveil";
+
+/** Headline whose words rise from a mask, one after another. */
+function RisingWords({ text, delay = 0, italic = false }: { text: string; delay?: number; italic?: boolean }) {
+  return text.split(" ").map((word, i) => (
+    <Box key={`${word}-${i}`} component="span" sx={{ display: "inline-block", overflow: "hidden", verticalAlign: "top", pb: "0.08em", mb: "-0.08em" }}>
+      <Box
+        component="span"
+        sx={{
+          display: "inline-block",
+          fontStyle: italic ? "italic" : "normal",
+          [MOTION_OK]: { animation: `${wordIn} 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both`, animationDelay: `${delay + i * 0.07}s` },
+        }}
+      >
+        {word}
+        {"\u00a0"}
+      </Box>
+    </Box>
+  ));
+}
+
+const enter = (delay: number) => ({ [MOTION_OK]: { animation: `${fadeUp} 1s cubic-bezier(0.2, 0.7, 0.2, 1) ${delay}s both` } });
+
 export function HeroSection({ c }: SectionProps) {
   const [main, second, third] = c.hero.images;
+  const headlineWords = c.hero.headline.split(" ").length;
   return (
-    <Box component="section" aria-labelledby="hero-title" sx={{ pt: { xs: 4, md: 8 }, pb: SECTION_PY }}>
+    <Box component="section" aria-labelledby="hero-title" sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 8, md: 12 }, overflow: "hidden" }}>
       <Container maxWidth="lg">
-        <Box
+        {/* The keyword-rich kicker is the page's single <h1> (SEO); the big
+            headline below is presentational. */}
+        <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, fontWeight: 400, lineHeight: 1.6, ...enter(0) }}>
+          {c.hero.overline}
+        </Typography>
+        <Typography
+          component="p"
           sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "1.05fr 1fr" },
-            gap: { xs: 6, md: 8 },
-            alignItems: "center",
+            mt: 2.5,
+            fontFamily: DISPLAY_FONT,
+            fontWeight: 400,
+            fontSize: { xs: "3rem", sm: "4.5rem", md: "6.25rem", lg: "7rem" },
+            lineHeight: 0.98,
+            letterSpacing: "-0.035em",
+            maxWidth: 1080,
           }}
         >
-          <Box>
-            {/* The keyword-rich kicker is the page's single <h1> (SEO); the big
-                headline below is presentational. */}
-            <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, fontWeight: 400, lineHeight: 1.6 }}>
-              {c.hero.overline}
-            </Typography>
-            <Typography
-              component="p"
-              sx={{
-                mt: 2.5,
-                fontFamily: DISPLAY_FONT,
-                fontWeight: 400,
-                fontSize: { xs: "2.75rem", sm: "3.75rem", md: "4.5rem" },
-                lineHeight: 1.02,
-                letterSpacing: "-0.025em",
-              }}
-            >
-              {c.hero.headline}{" "}
-              <Box component="em" sx={{ fontStyle: "italic", color: "text.secondary" }}>
-                {c.hero.headlineAccent}
-              </Box>
-            </Typography>
-            <Typography sx={{ mt: 3, maxWidth: 520, fontSize: { xs: "1.0625rem", md: "1.125rem" }, lineHeight: 1.65, color: "text.secondary" }}>
+          <RisingWords text={c.hero.headline} delay={0.1} />
+          <Box component="span" sx={{ color: "text.secondary" }}>
+            <RisingWords text={c.hero.headlineAccent} delay={0.1 + headlineWords * 0.07} italic />
+          </Box>
+        </Typography>
+
+        <Box
+          sx={{
+            mt: { xs: 5, md: 7 },
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "0.8fr 1.2fr" },
+            gap: { xs: 6, md: 8 },
+            alignItems: "end",
+          }}
+        >
+          <Box sx={enter(0.5)}>
+            <Typography sx={{ maxWidth: 460, fontSize: { xs: "1.0625rem", md: "1.125rem" }, lineHeight: 1.65, color: "text.secondary" }}>
               {c.hero.subtitle}
             </Typography>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4.5 }}>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mt: 4 }}>
               <Button
                 component="a"
                 href={c.quoteLink}
@@ -81,21 +114,152 @@ export function HeroSection({ c }: SectionProps) {
                 {c.hero.secondaryCta}
               </Button>
             </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 4, letterSpacing: "0.08em" }}>
+              {c.region}
+            </Typography>
           </Box>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: { xs: 1.5, sm: 2 }, alignItems: "end" }}>
-            <PhotoPlaceholder {...main!} />
-            <Stack spacing={{ xs: 1.5, sm: 2 }}>
-              <PhotoPlaceholder {...second!} />
-              <PhotoPlaceholder {...third!} />
-              <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: "0.08em" }}>
-                {c.region}
-              </Typography>
+          {/* Collage: each photo drifts at its own speed while the page scrolls. */}
+          <ScrollScene mode="view" sx={{ position: "relative", display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: { xs: 1.5, sm: 2.5 }, alignItems: "start" }}>
+            <Box sx={{ [MOTION_OK]: { animation: `${unveil} 1.4s cubic-bezier(0.7, 0, 0.2, 1) 0.25s both` } }}>
+              <LandingPhoto
+                spec={main!}
+                sizes="(min-width: 900px) 34vw, 56vw"
+                priority
+                innerSx={{ inset: "-6% 0", [MOTION_OK]: { transform: "translate3d(0, calc((var(--p) - 0.5) * -10%), 0) scale(1.04)" } }}
+              />
+            </Box>
+            <Stack spacing={{ xs: 1.5, sm: 2.5 }} sx={{ pt: { xs: 6, md: 10 }, [MOTION_OK]: { transform: "translate3d(0, calc((var(--p) - 0.5) * -90px), 0)" } }}>
+              <Box sx={enter(0.6)}>
+                <LandingPhoto spec={second!} sizes="(min-width: 900px) 26vw, 42vw" priority />
+              </Box>
+              <Box sx={enter(0.75)}>
+                <LandingPhoto spec={third!} sizes="(min-width: 900px) 26vw, 42vw" />
+              </Box>
             </Stack>
-          </Box>
+          </ScrollScene>
         </Box>
       </Container>
     </Box>
+  );
+}
+
+// ------------------------------------------------------------------ marquee
+
+const slide = "landing-slide";
+
+export function MarqueeBand({ c }: SectionProps) {
+  const row = (hidden: boolean) => (
+    <Stack direction="row" aria-hidden={hidden || undefined} sx={{ flexShrink: 0, alignItems: "center" }}>
+      {c.marquee.map((word) => (
+        <Stack key={word} direction="row" sx={{ alignItems: "center" }}>
+          <Typography component="span" sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "2.25rem", md: "4rem" }, lineHeight: 1.2, px: { xs: 2.5, md: 4 }, whiteSpace: "nowrap" }}>
+            {word}
+          </Typography>
+          <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", border: "1px solid", borderColor: "text.secondary" }} />
+        </Stack>
+      ))}
+    </Stack>
+  );
+  return (
+    <Box sx={{ borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", py: { xs: 2, md: 3 }, overflow: "hidden" }}>
+      <Stack
+        direction="row"
+        sx={{ width: "max-content", [MOTION_OK]: { animation: `${slide} 38s linear infinite` }, "&:hover": { animationPlayState: "paused" } }}
+      >
+        {row(false)}
+        {row(true)}
+      </Stack>
+    </Box>
+  );
+}
+
+// ----------------------------------------------------------------- showcase
+
+/**
+ * Sticky stage: the photo starts as a framed card and opens to full screen as
+ * the page scrolls; then the statement fades in over it.
+ */
+export function ShowcaseSection({ c }: SectionProps) {
+  const { showcase } = c;
+  return (
+    <ScrollScene
+      mode="sticky"
+      component="section"
+      aria-label={c.sectionLabels.showcase}
+      sx={{
+        position: "relative",
+        // e: how open the frame is (0 → 1 over the first 55 % of the scroll).
+        "--e": "clamp(0, calc(var(--p) / 0.55), 1)",
+        // t: statement fade (after the photo is open).
+        "--t": "clamp(0, calc((var(--p) - 0.5) / 0.3), 1)",
+        "--ix": { xs: "6%", md: "22%" },
+        "--iy": { xs: "16%", md: "14%" },
+        height: { xs: "230vh", md: "260vh" },
+      }}
+      // Reduced motion is handled in landing.css (.landing-showcase).
+      className="landing-showcase"
+    >
+      {/* Sticky in every mode: with reduced motion the section is only one screen tall, so it never sticks. */}
+      <Box sx={{ position: "sticky", top: 0, height: "100dvh", overflow: "hidden" }}>
+        <Box
+          sx={{
+            position: "absolute",
+            inset: 0,
+            clipPath:
+              "inset(calc((1 - var(--e)) * var(--iy)) calc((1 - var(--e)) * var(--ix)) round calc((1 - var(--e)) * 24px))",
+            willChange: "clip-path",
+          }}
+        >
+          <LandingPhoto
+            spec={showcase.image}
+            sizes="100vw"
+            rounded={false}
+            sx={{ height: "100%", aspectRatio: "auto" }}
+            innerSx={{ transform: "scale(calc(1.16 - 0.16 * var(--e)))", transformOrigin: "center", willChange: "transform" }}
+          />
+          <Box
+            aria-hidden
+            sx={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,0.62) 100%)", opacity: "var(--t)" }}
+          />
+        </Box>
+
+        {/* Kicker visible while the frame is closed. */}
+        <Typography
+          sx={{
+            ...OVERLINE_SX,
+            position: "absolute",
+            top: { xs: 88, md: 104 },
+            left: 0,
+            right: 0,
+            textAlign: "center",
+            opacity: "calc(1 - var(--e))",
+          }}
+        >
+          {showcase.overline}
+        </Typography>
+
+        <Container
+          maxWidth="lg"
+          sx={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: { xs: 48, md: 72 },
+            color: "#F5F5F5",
+            opacity: "var(--t)",
+            transform: "translate3d(0, calc((1 - var(--t)) * 40px), 0)",
+          }}
+        >
+          <Typography component="h2" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.25rem", sm: "3.5rem", md: "4.75rem" }, lineHeight: 1.02, letterSpacing: "-0.03em", maxWidth: 900 }}>
+            {showcase.title}
+          </Typography>
+          <Typography sx={{ mt: 2, maxWidth: 520, color: "rgba(245,245,245,0.8)", fontSize: { md: "1.125rem" }, lineHeight: 1.6 }}>
+            {showcase.text}
+          </Typography>
+        </Container>
+      </Box>
+    </ScrollScene>
   );
 }
 
@@ -146,16 +310,27 @@ function PriceTag({ price, note }: { price?: string; note?: string }) {
   );
 }
 
+/** Photo whose image drifts slightly inside its frame while scrolling. */
+function ParallaxPhoto({ spec, sizes }: { spec: PlaceholderSpec; sizes: string }) {
+  return (
+    <ScrollScene mode="view">
+      <LandingPhoto
+        spec={spec}
+        sizes={sizes}
+        innerSx={{ inset: "-7% 0", [MOTION_OK]: { transform: "translate3d(0, calc((var(--p) - 0.5) * -12%), 0)" } }}
+      />
+    </ScrollScene>
+  );
+}
+
 export function ServicesSection({ c }: SectionProps) {
   const [event, ...others] = c.services.items;
   return (
     <Box component="section" id="servicios" aria-label={c.sectionLabels.services} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
-        <SectionHeading
-          overline={c.services.overline}
-          title={c.services.title}
-          intro={c.services.intro}
-        />
+        <Reveal>
+          <SectionHeading overline={c.services.overline} title={c.services.title} intro={c.services.intro} />
+        </Reveal>
 
         {event && (
           <Box
@@ -169,8 +344,10 @@ export function ServicesSection({ c }: SectionProps) {
               alignItems: "start",
             }}
           >
-            <PhotoPlaceholder {...event.image} />
-            <Box>
+            <Reveal>
+              <ParallaxPhoto spec={event.image} sizes="(min-width: 900px) 55vw, 100vw" />
+            </Reveal>
+            <Reveal delay={0.1}>
               <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{event.number} · {c.services.mainPackage}</Typography>
               <Typography component="h3" sx={{ mt: 1, fontFamily: DISPLAY_FONT, fontSize: { xs: "1.875rem", md: "2.25rem" }, lineHeight: 1.1 }}>
                 {event.title}
@@ -191,7 +368,7 @@ export function ServicesSection({ c }: SectionProps) {
                   {c.services.bookCta}
                 </Button>
               </Stack>
-            </Box>
+            </Reveal>
           </Box>
         )}
 
@@ -211,7 +388,7 @@ export function ServicesSection({ c }: SectionProps) {
               alignItems: "center",
             }}
           >
-            <Box sx={{ order: { xs: 2, md: 1 } }}>
+            <Reveal sx={{ order: { xs: 2, md: 1 } }}>
               <Typography sx={{ ...OVERLINE_SX, letterSpacing: "0.12em" }}>{service.number}</Typography>
               <Typography component="h3" sx={{ mt: 1, fontFamily: DISPLAY_FONT, fontSize: { xs: "1.875rem", md: "2.25rem" }, lineHeight: 1.1 }}>
                 {service.title}
@@ -220,10 +397,10 @@ export function ServicesSection({ c }: SectionProps) {
               <Tags tags={service.tags} />
               {service.includes && <IncludesList items={service.includes} />}
               <PriceTag price={service.price} note={service.priceNote} />
-            </Box>
-            <Box sx={{ order: { xs: 1, md: 2 }, maxWidth: { md: 440 }, justifySelf: { md: "end" }, width: "100%" }}>
-              <PhotoPlaceholder {...service.image} />
-            </Box>
+            </Reveal>
+            <Reveal delay={0.1} sx={{ order: { xs: 1, md: 2 }, maxWidth: { md: 440 }, justifySelf: { md: "end" }, width: "100%" }}>
+              <ParallaxPhoto spec={service.image} sizes="(min-width: 900px) 440px, 100vw" />
+            </Reveal>
           </Box>
         ))}
       </Container>
@@ -234,36 +411,75 @@ export function ServicesSection({ c }: SectionProps) {
 // ---------------------------------------------------------------- portfolio
 
 export function PortfolioSection({ c }: SectionProps) {
+  const { portfolio } = c;
   return (
-    <Box component="section" aria-label={c.sectionLabels.portfolio} sx={{ pb: SECTION_PY }}>
+    <Box component="section" id="portafolio" aria-label={c.sectionLabels.portfolio} sx={{ pt: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
-          <SectionHeading overline={c.portfolio.overline} title={c.portfolio.title} />
-          <Button
-            component="a"
-            href={STUDIO_SOCIAL_LINKS.instagram}
-            target="_blank"
-            rel="noopener noreferrer"
-            color="inherit"
-            endIcon={<ArrowOutwardIcon fontSize="small" />}
-            sx={{ alignSelf: { xs: "flex-start", sm: "auto" }, color: "text.secondary" }}
-          >
-            {c.portfolio.instagramCta}
-          </Button>
-        </Stack>
-        <Box
-          sx={{
-            mt: { xs: 5, md: 7 },
-            columnCount: { xs: 2, md: 3 },
-            columnGap: { xs: "12px", md: "20px" },
-            "& > *": { breakInside: "avoid", mb: { xs: "12px", md: "20px" } },
-          }}
-        >
-          {c.portfolio.items.map((item) => (
-            <PhotoPlaceholder key={item.label} {...item} />
-          ))}
-        </Box>
+        <Reveal>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { sm: "flex-end" } }}>
+            <SectionHeading overline={portfolio.overline} title={portfolio.title} intro={portfolio.intro} />
+            <Button
+              component="a"
+              href={STUDIO_SOCIAL_LINKS.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              color="inherit"
+              endIcon={<ArrowOutwardIcon fontSize="small" />}
+              sx={{ alignSelf: { xs: "flex-start", sm: "auto" }, color: "text.secondary", flexShrink: 0 }}
+            >
+              {portfolio.instagramCta}
+            </Button>
+          </Stack>
+        </Reveal>
       </Container>
+
+      {portfolio.collections.map((collection) => {
+        const photos = landingSeries(collection.id);
+        const count = photos.length || collection.placeholders.length;
+        const frameHeight = { xs: "min(56vh, 460px)", md: "min(64vh, 680px)" };
+        return (
+          <HorizontalGallery
+            key={collection.id}
+            label={collection.title}
+            header={
+              <Container maxWidth="lg">
+                <Stack direction="row" sx={{ alignItems: "flex-end", justifyContent: "space-between", gap: 3 }}>
+                  <Box>
+                    <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.5rem", md: "4rem" }, lineHeight: 1, letterSpacing: "-0.03em" }}>
+                      {collection.title}
+                    </Typography>
+                    <Typography sx={{ mt: 1.5, color: "text.secondary", maxWidth: 440 }}>{collection.text}</Typography>
+                  </Box>
+                  <Stack sx={{ alignItems: "flex-end", flexShrink: 0 }}>
+                    <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "1.25rem", md: "1.5rem" } }}>
+                      {String(count).padStart(2, "0")}
+                    </Typography>
+                    <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{portfolio.scrollHint} →</Typography>
+                  </Stack>
+                </Stack>
+              </Container>
+            }
+          >
+            {photos.length > 0
+              ? photos.map((photo, i) => (
+                  <Box key={photo.slot} sx={{ height: frameHeight, flexShrink: 0 }}>
+                    <LandingPhoto
+                      spec={{ label: `${collection.title} · ${i + 1}`, ratio: "3:2", tone: "stone" }}
+                      photo={photo}
+                      natural
+                      sizes="(min-width: 900px) 50vw, 85vw"
+                      sx={{ height: "100%", width: "auto" }}
+                    />
+                  </Box>
+                ))
+              : collection.placeholders.map((spec, i) => (
+                  <Box key={i} sx={{ height: frameHeight, flexShrink: 0, aspectRatio: spec.ratio.replace(":", " / ") }}>
+                    <PhotoPlaceholder {...spec} sx={{ height: "100%" }} />
+                  </Box>
+                ))}
+          </HorizontalGallery>
+        );
+      })}
     </Box>
   );
 }
@@ -271,11 +487,13 @@ export function PortfolioSection({ c }: SectionProps) {
 // ----------------------------------------------------------------- delivery
 
 export function DeliverySection({ c }: SectionProps) {
+  // The gallery mock shows real work when there is some.
+  const thumbs = [...landingSeries("preboda"), ...landingSeries("xv")].slice(0, 6);
   return (
     <Box component="section" aria-label={c.sectionLabels.delivery} sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5", ".dark &": { backgroundColor: "#161616", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider" } }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: { xs: 6, md: 10 }, alignItems: "center" }}>
-          <Box>
+          <Reveal>
             <SectionHeading overline={c.delivery.overline} title={c.delivery.title} intro={c.delivery.intro} invert />
             <Stack spacing={3} sx={{ mt: 5 }}>
               {c.delivery.features.map((feature, index) => (
@@ -290,9 +508,9 @@ export function DeliverySection({ c }: SectionProps) {
                 </Stack>
               ))}
             </Stack>
-          </Box>
+          </Reveal>
 
-          <Box>
+          <Reveal delay={0.1}>
             {/* Mock of the private gallery (decorative) */}
             <Box aria-hidden sx={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: 2, overflow: "hidden", backgroundColor: "#1A1A1A" }}>
               <Stack direction="row" spacing={1} sx={{ px: 2, py: 1.5, borderBottom: "1px solid rgba(255,255,255,0.08)", alignItems: "center" }}>
@@ -305,7 +523,13 @@ export function DeliverySection({ c }: SectionProps) {
               </Stack>
               <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: { xs: 1, sm: 1.5 } }}>
                 {(["sand", "stone", "sage", "dusk", "stone", "sand"] as const).map((tone, i) => (
-                  <PhotoPlaceholder key={i} label={i === 0 ? "Preview 3:2" : ""} ratio="3:2" tone={tone} compact />
+                  <LandingPhoto
+                    key={i}
+                    spec={{ label: i === 0 ? "Preview 3:2" : "", ratio: "3:2", tone, alt: "" }}
+                    photo={thumbs[i] ?? null}
+                    sizes="(min-width: 900px) 160px, 30vw"
+                    compact
+                  />
                 ))}
               </Box>
             </Box>
@@ -324,7 +548,7 @@ export function DeliverySection({ c }: SectionProps) {
             <Typography sx={{ mt: 1.5, fontSize: "0.75rem", color: "rgba(245,245,245,0.5)" }}>
               {c.delivery.storageNote}
             </Typography>
-          </Box>
+          </Reveal>
         </Box>
       </Container>
     </Box>
@@ -338,15 +562,15 @@ export function PhotobookSection({ c }: SectionProps) {
     <Box component="section" id="fotolibro" aria-label={c.sectionLabels.photobook} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1fr" }, gap: { xs: 5, md: 8 }, alignItems: "center" }}>
-          <Box>
+          <Reveal>
             <Box sx={{ p: { xs: 1, sm: 1.5 }, backgroundColor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 24px 50px -30px rgba(18,18,18,0.4)", position: "relative" }}>
-              <PhotoPlaceholder {...c.photobook.image} />
+              <LandingPhoto spec={c.photobook.image} sizes="(min-width: 900px) 55vw, 100vw" />
               {/* book spine */}
               <Box aria-hidden sx={{ position: "absolute", top: { xs: 8, sm: 12 }, bottom: { xs: 8, sm: 12 }, left: "50%", width: "1px", backgroundColor: "rgba(18,18,18,0.18)" }} />
             </Box>
-          </Box>
+          </Reveal>
 
-          <Box>
+          <Reveal delay={0.1}>
             <SectionHeading overline={c.photobook.overline} title={c.photobook.title} intro={c.photobook.intro} />
             <Typography sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: { xs: "2rem", md: "2.5rem" }, lineHeight: 1 }}>
               {c.photobook.price}
@@ -378,7 +602,7 @@ export function PhotobookSection({ c }: SectionProps) {
             >
               {c.photobook.cta}
             </Button>
-          </Box>
+          </Reveal>
         </Box>
       </Container>
     </Box>
@@ -408,14 +632,18 @@ export function PrintsSection({ c }: SectionProps) {
   return (
     <Box component="section" id="impresos" aria-label={c.sectionLabels.prints} sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
-        <SectionHeading overline={prints.overline} title={prints.title} intro={prints.intro} />
+        <Reveal>
+          <SectionHeading overline={prints.overline} title={prints.title} intro={prints.intro} />
+        </Reveal>
 
         {/* The three finishes, side by side */}
         <Box sx={{ mt: { xs: 6, md: 8 }, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: { xs: 5, sm: 3, md: 5 } }}>
           {prints.finishes.map((finish, i) => (
-            <Box key={finish.id}>
+            <Reveal key={finish.id} delay={i * 0.08}>
               <Box sx={{ px: { xs: 4, sm: 1, md: 3 } }} aria-hidden>
-                {FRAME_STYLES[finish.id](<PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />)}
+                {FRAME_STYLES[finish.id](
+                  <LandingPhoto spec={{ ...prints.image, tone: tones[i]!, alt: "" }} sizes="(min-width: 900px) 300px, 80vw" compact rounded={false} />,
+                )}
               </Box>
               <Typography component="h3" sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: "1.5rem" }}>{finish.name}</Typography>
               <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{finish.detail}</Typography>
@@ -436,7 +664,7 @@ export function PrintsSection({ c }: SectionProps) {
                   </Typography>
                 </Box>
               )}
-            </Box>
+            </Reveal>
           ))}
         </Box>
 
@@ -444,7 +672,7 @@ export function PrintsSection({ c }: SectionProps) {
         <Stack direction="row" spacing={{ xs: 1.5, sm: 3, md: 5 }} sx={{ mt: { xs: 8, md: 10 }, alignItems: "flex-end", justifyContent: "center" }} aria-hidden>
           {prints.sizes.map((size, i) => (
             <Box key={size.cm} sx={{ width: `${(size.longEdge / maxEdge) * 26}%`, minWidth: 64 }}>
-              <PhotoPlaceholder label="Preview 3:2" ratio="3:2" tone={tones[i]!} compact />
+              <LandingPhoto spec={{ ...prints.image, tone: tones[i]!, alt: "" }} sizes="(min-width: 900px) 260px, 26vw" compact rounded={false} />
               <Typography sx={{ mt: 1.5, textAlign: "center", fontSize: { xs: "0.75rem", sm: "0.8125rem" }, fontWeight: 500 }}>
                 {size.name}
               </Typography>
@@ -533,22 +761,22 @@ export function AboutSection({ c }: SectionProps) {
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1.1fr" }, gap: { xs: 6, md: 10 }, alignItems: "start" }}>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: { xs: 1.5, sm: 2 } }}>
             {c.about.people.map((person, i) => (
-              <Box key={person.name} sx={{ mt: i === 1 ? { xs: 4, md: 8 } : 0 }}>
-                <PhotoPlaceholder {...person.image} />
+              <Reveal key={person.name} delay={i * 0.1} sx={{ mt: i === 1 ? { xs: 4, md: 8 } : 0 }}>
+                <LandingPhoto spec={person.image} sizes="(min-width: 900px) 240px, 45vw" />
                 <Typography sx={{ mt: 1.5, fontWeight: 500 }}>{person.name}</Typography>
                 <Typography variant="caption" color="text.secondary">{person.role}</Typography>
-              </Box>
+              </Reveal>
             ))}
           </Box>
 
-          <Box>
+          <Reveal delay={0.1}>
             <SectionHeading overline={c.about.overline} title={c.about.title} />
             {c.about.paragraphs.map((p) => (
               <Typography key={p} sx={{ mt: 2.5, color: "text.secondary", lineHeight: 1.7, fontSize: { md: "1.0625rem" } }}>
                 {p}
               </Typography>
             ))}
-          </Box>
+          </Reveal>
         </Box>
       </Container>
     </Box>
@@ -561,7 +789,9 @@ export function FaqSection({ c }: SectionProps) {
   return (
     <Box component="section" id="faq" aria-label={c.sectionLabels.faq} sx={{ py: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="md">
-        <SectionHeading overline={c.faq.overline} title={c.faq.title} align="center" />
+        <Reveal>
+          <SectionHeading overline={c.faq.overline} title={c.faq.title} align="center" />
+        </Reveal>
         <Box sx={{ mt: { xs: 5, md: 7 } }}>
           {c.faq.items.map((item) => (
             <Accordion
@@ -600,7 +830,7 @@ export function ContactSection({ c }: SectionProps) {
   return (
     <Box component="section" id="contacto" aria-label={c.sectionLabels.contact} sx={{ pb: { xs: 4, md: 6 } }}>
       <Container maxWidth="lg">
-        <Box
+        <Reveal
           sx={{
             px: { xs: 3, sm: 6, md: 10 },
             py: { xs: 7, md: 10 },
@@ -645,7 +875,7 @@ export function ContactSection({ c }: SectionProps) {
               Instagram
             </Button>
           </Stack>
-        </Box>
+        </Reveal>
       </Container>
     </Box>
   );

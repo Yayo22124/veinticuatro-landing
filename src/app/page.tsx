@@ -3,16 +3,19 @@ import type { Metadata } from "next";
 import { Fraunces } from "next/font/google";
 import { StudioFooter } from "@/components/StudioFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import "@/components/landing/landing.css";
 import {
   AboutSection,
   ContactSection,
   DeliverySection,
   FaqSection,
   HeroSection,
+  MarqueeBand,
   PhotobookSection,
   PortfolioSection,
   PrintsSection,
   ServicesSection,
+  ShowcaseSection,
 } from "@/components/landing/LandingSections";
 import { getLandingContent, STUDIO } from "@/content/landing";
 import { getRequestLocale } from "@/i18n/server";
@@ -96,6 +99,8 @@ export default async function HomePage() {
       <LandingNavbar nav={c.nav} quoteLink={c.quoteLink} />
       <Box component="main">
         <HeroSection c={c} />
+        <MarqueeBand c={c} />
+        <ShowcaseSection c={c} />
         <ServicesSection c={c} />
         <PortfolioSection c={c} />
         <DeliverySection c={c} />

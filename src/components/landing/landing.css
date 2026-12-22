@@ -1,0 +1,26 @@
+/* Keyframes for the landing (referenced by name from the sx styles). */
+@keyframes landing-word-in {
+  from { transform: translate3d(0, 105%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes landing-fade-up {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes landing-unveil {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes landing-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* Without motion the showcase is one screen with the photo already open. */
+@media (prefers-reduced-motion: reduce) {
+  .landing-showcase {
+    height: auto !important;
+    --e: 1 !important;
+    --t: 1 !important;
+  }
+}
