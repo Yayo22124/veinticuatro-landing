@@ -10,7 +10,7 @@ const TONES: Record<PlaceholderTone, { bg: string; fg: string; frame: string }> 
   ink: { bg: "linear-gradient(140deg, #34322F 0%, #1F1E1C 60%, #121212 100%)", fg: "#D9D4CC", frame: "rgba(255,255,255,0.16)" },
 };
 
-const RATIOS: Record<PlaceholderSpec["ratio"], string> = {
+export const RATIOS: Record<PlaceholderSpec["ratio"], string> = {
   "3:2": "3 / 2",
   "2:3": "2 / 3",
   "4:5": "4 / 5",
