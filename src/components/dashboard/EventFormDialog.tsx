@@ -11,6 +11,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
+import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { createEventAction, type EventInput, updateEventAction } from "@/app/dashboard/actions";
@@ -50,6 +51,9 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
   const [extension, setExtension] = useState<0 | 6 | 12>(event?.extensionMonths ?? 0);
   const [clientName, setClientName] = useState(event?.clientName ?? "");
   const [clientEmail, setClientEmail] = useState(event?.clientEmail ?? "");
+  const [clientPhone, setClientPhone] = useState(event?.clientPhone ?? "");
+  const [eventType, setEventType] = useState(event?.eventType ?? "");
+  const [eventVenue, setEventVenue] = useState(event?.eventVenue ?? "");
   const [pin, setPin] = useState("");
   const [legacy, setLegacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +75,9 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
       extensionMonths: extension,
       clientName: clientName.trim() || null,
       clientEmail: clientEmail.trim() || null,
+      clientPhone: clientPhone.trim() || null,
+      eventType: eventType.trim() || null,
+      eventVenue: eventVenue.trim() || null,
       ...(pin ? { pin } : {}),
       ...(editing ? (slug !== event!.slug ? { slug } : {}) : { slug, legacy }),
     };
@@ -148,6 +155,33 @@ export function EventFormDialog({ open, onClose, event }: EventFormDialogProps) 
               onChange={(e) => setClientEmail(e.target.value)}
               helperText={t("dash.eventForm.clientEmailHelper")}
             />
+            <TextField
+              label={t("dash.eventForm.clientPhone")}
+              type="tel"
+              value={clientPhone}
+              onChange={(e) => setClientPhone(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 40 } }}
+            />
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+              <TextField
+                label={t("dash.eventForm.eventType")}
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value)}
+                placeholder={t("dash.eventForm.eventTypePlaceholder")}
+                sx={{ flex: 1 }}
+                slotProps={{ htmlInput: { maxLength: 80 } }}
+              />
+              <TextField
+                label={t("dash.eventForm.eventVenue")}
+                value={eventVenue}
+                onChange={(e) => setEventVenue(e.target.value)}
+                sx={{ flex: 2 }}
+                slotProps={{ htmlInput: { maxLength: 300 } }}
+              />
+            </Stack>
+            <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>
+              {t("dash.eventForm.clientOptional")}
+            </Typography>
             <TextField
               label={t(editing ? "dash.eventForm.pinNew" : "dash.eventForm.pinCreate")}
               value={pin}

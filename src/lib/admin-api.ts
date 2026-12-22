@@ -23,6 +23,9 @@ export interface AdminEvent {
   daysLeft: number;
   clientName: string | null;
   clientEmail: string | null;
+  clientPhone: string | null;
+  eventType: string | null;
+  eventVenue: string | null;
   lastNotifiedStage: "7d" | "1d" | "expired" | null;
   deleteAlertSentAt: string | null;
   coverLandscapeAssetId: string | null;

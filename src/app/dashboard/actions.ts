@@ -76,6 +76,9 @@ export interface EventInput {
   legacy?: boolean;
   clientName?: string | null;
   clientEmail?: string | null;
+  clientPhone?: string | null;
+  eventType?: string | null;
+  eventVenue?: string | null;
   coverLandscapeAssetId?: string | null;
   coverPortraitAssetId?: string | null;
 }
