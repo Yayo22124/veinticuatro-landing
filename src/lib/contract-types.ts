@@ -21,8 +21,21 @@ export interface EventDocument {
   updatedAt: string;
 }
 
-export const PACKAGE_IDS = ["full", "from_ceremony"] as const;
-export type PackageId = (typeof PACKAGE_IDS)[number];
+export const COVERAGE_TYPES = ["full", "from_ceremony", "custom"] as const;
+export type CoverageType = (typeof COVERAGE_TYPES)[number];
+/** Default price per fixed coverage (the custom one keeps whatever was set). */
+export const DEFAULT_COVERAGE_PRICES: Record<Exclude<CoverageType, "custom">, number> = {
+  full: 450_000,
+  from_ceremony: 400_000,
+};
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export interface ContractCoverage {
+  type: CoverageType;
+  /** HH:MM, only for "custom". */
+  arrivalTime: string | null;
+  priceCents: number;
+}
 export const PRINT_SIZES = ["small", "medium", "large"] as const;
 export type PrintSize = (typeof PRINT_SIZES)[number];
 export const PRINT_FINISHES = ["canvas", "ingles", "mariaLuisa"] as const;
@@ -31,7 +44,7 @@ export type PrintFinish = (typeof PRINT_FINISHES)[number];
 export interface ContractTerms {
   contractDate: string;
   place: string;
-  packages: { id: PackageId; priceCents: number; enabled: boolean }[];
+  coverage: ContractCoverage;
   depositPercent: number;
   depositDaysBefore: number;
   itineraryDaysBefore: number;
@@ -73,7 +86,6 @@ export interface ContractClient {
   eventType: string;
   eventDate: string;
   venue: string;
-  packageId: PackageId;
   extendedVersion: boolean;
   photobookQuantity: number;
   prints: ContractPrintLine[];
@@ -81,11 +93,10 @@ export interface ContractClient {
 }
 
 export interface ContractAmounts {
-  packageId: PackageId | null;
-  packageName: string | null;
-  serviceCents: number | null;
-  depositCents: number | null;
-  balanceCents: number | null;
+  coverageName: string;
+  serviceCents: number;
+  depositCents: number;
+  balanceCents: number;
   depositPercent: number;
   balancePercent: number;
   products: { description: string; quantity: number; unitCents: number; totalCents: number }[];
@@ -103,7 +114,6 @@ export interface EventContract {
   terms: ContractTerms;
   client: ContractClient | null;
   amounts: ContractAmounts;
-  packageNames: Record<PackageId, string>;
   providerSignedAt: string | null;
   clientSignedAt: string | null;
   clientIp: string | null;
@@ -130,7 +140,7 @@ export interface PublicContract {
   eventTitle: string;
   clientSignedAt: string | null;
   terms: {
-    packages: { id: PackageId; name: string; priceCents: number }[];
+    coverage: ContractCoverage & { name: string };
     depositPercent: number;
     photobook: ContractTerms["photobook"];
     prints: ContractTerms["prints"];

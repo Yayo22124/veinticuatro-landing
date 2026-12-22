@@ -15,6 +15,7 @@ import Dialog from "@mui/material/Dialog";
 import Divider from "@mui/material/Divider";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import IconButton from "@mui/material/IconButton";
+import MenuItem from "@mui/material/MenuItem";
 import InputAdornment from "@mui/material/InputAdornment";
 import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
@@ -25,14 +26,16 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useState, useTransition } from "react";
 import { previewContractAction, saveContractTermsAction } from "@/app/dashboard/document-actions";
 import {
+  COVERAGE_TYPES,
   type ContractStatus,
   type ContractTerms,
-  formatMoney,
-  type PackageId,
+  type CoverageType,
+  DEFAULT_COVERAGE_PRICES,
   PRINT_FINISHES,
   PRINT_SIZES,
   parsePesos,
   pesosInput,
+  TIME_RE,
 } from "@/lib/contract-types";
 import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
@@ -132,7 +135,6 @@ interface ContractEditorDialogProps {
   initialTerms: ContractTerms;
   status: ContractStatus;
   version: number | null;
-  packageNames: Record<PackageId, string>;
   onClose: () => void;
 }
 
@@ -141,24 +143,22 @@ export function ContractEditorDialog({
   initialTerms,
   status,
   version,
-  packageNames,
   onClose,
 }: ContractEditorDialogProps) {
   const router = useRouter();
-  const { t, error: errorText, intl } = useDashboardIntl();
+  const { t, error: errorText } = useDashboardIntl();
   const [terms, setTerms] = useState<ContractTerms>(initialTerms);
   const [html, setHtml] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(true);
   const [previewStale, setPreviewStale] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
-  const money = (cents: number | null) => formatMoney(cents, intl.locale);
 
   const update = (patch: Partial<ContractTerms>) => {
     setTerms((prev) => ({ ...prev, ...patch }));
     setPreviewStale(true);
   };
-  const nested = <K extends "photobook" | "prints" | "cloud" | "provider">(key: K, patch: Partial<ContractTerms[K]>) =>
+  const nested = <K extends "coverage" | "photobook" | "prints" | "cloud" | "provider">(key: K, patch: Partial<ContractTerms[K]>) =>
     update({ [key]: { ...terms[key], ...patch } } as Partial<ContractTerms>);
 
   const loadPreview = useCallback(
@@ -194,7 +194,15 @@ export function ContractEditorDialog({
     };
   }, [eventId, initialTerms]);
 
-  const enabledPackages = terms.packages.filter((p) => p.enabled);
+  const { coverage } = terms;
+  const arrivalMissing = coverage.type === "custom" && !TIME_RE.test(coverage.arrivalTime ?? "");
+  const changeCoverageType = (type: CoverageType) =>
+    nested("coverage", {
+      type,
+      arrivalTime: type === "custom" ? (coverage.arrivalTime ?? "") : null,
+      // Fixed coverages start from their usual price; the studio can still change it.
+      priceCents: type === "custom" ? coverage.priceCents : DEFAULT_COVERAGE_PRICES[type],
+    });
 
   const save = () =>
     startSaving(async () => {
@@ -225,7 +233,7 @@ export function ContractEditorDialog({
           <Typography variant="h6" component="h2" sx={{ flex: 1 }}>
             {t(status === "none" ? "dash.contract.editor.newTitle" : "dash.contract.editor.editTitle")}
           </Typography>
-          <Button variant="contained" onClick={save} disabled={isSaving || enabledPackages.length === 0}>
+          <Button variant="contained" onClick={save} disabled={isSaving || arrivalMissing}>
             {t(isSaving ? "dash.common.saving" : "dash.contract.editor.save")}
           </Button>
         </Toolbar>
@@ -269,55 +277,50 @@ export function ContractEditorDialog({
               </Stack>
             </Section>
 
-            <Section title={t("dash.contract.editor.plans")} hint={t("dash.contract.editor.plansHint")}>
-              {terms.packages.map((pkg, index) => (
-                <Stack key={pkg.id} direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-                  <FormControlLabel
-                    sx={{ flex: 1, mr: 0 }}
-                    control={
-                      <Switch
-                        checked={pkg.enabled}
-                        onChange={(e) => {
-                          const packages = terms.packages.map((p, i) => (i === index ? { ...p, enabled: e.target.checked } : p));
-                          update({ packages });
-                        }}
-                      />
-                    }
-                    label={<Typography variant="body2">{packageNames[pkg.id]}</Typography>}
-                  />
-                  <Box sx={{ width: 150 }}>
-                    <MoneyField
-                      label={t("dash.contract.editor.price")}
-                      cents={pkg.priceCents}
-                      disabled={!pkg.enabled}
-                      onChange={(cents) => {
-                        if (cents === null) return;
-                        update({ packages: terms.packages.map((p, i) => (i === index ? { ...p, priceCents: cents } : p)) });
-                      }}
-                    />
-                  </Box>
-                </Stack>
-              ))}
-              {enabledPackages.length === 0 && <Alert severity="error">{t("dash.contract.error.no_package_enabled")}</Alert>}
-              <NumberField
-                label={t("dash.contract.editor.depositPercent")}
-                value={terms.depositPercent}
-                min={0}
-                max={100}
-                suffix="%"
-                onChange={(depositPercent) => update({ depositPercent })}
-              />
-              <Typography variant="caption" color="text.secondary">
-                {enabledPackages
-                  .map((p) =>
-                    t("dash.contract.editor.split", {
-                      plan: packageNames[p.id],
-                      deposit: money(Math.round((p.priceCents * terms.depositPercent) / 100)),
-                      balance: money(p.priceCents - Math.round((p.priceCents * terms.depositPercent) / 100)),
-                    }),
-                  )
-                  .join(" · ")}
-              </Typography>
+            <Section title={t("dash.contract.editor.coverage")} hint={t("dash.contract.editor.coverageHint")}>
+              <TextField
+                select
+                size="small"
+                label={t("dash.contract.editor.coverageType")}
+                value={coverage.type}
+                onChange={(e) => changeCoverageType(e.target.value as CoverageType)}
+              >
+                {COVERAGE_TYPES.map((type) => (
+                  <MenuItem key={type} value={type}>
+                    {t(`dash.contract.coverage.${type}`)}
+                  </MenuItem>
+                ))}
+              </TextField>
+              {coverage.type === "custom" && (
+                <TextField
+                  type="time"
+                  size="small"
+                  required
+                  label={t("dash.contract.editor.arrivalTime")}
+                  value={coverage.arrivalTime ?? ""}
+                  onChange={(e) => nested("coverage", { arrivalTime: e.target.value })}
+                  error={arrivalMissing}
+                  helperText={arrivalMissing ? t("dash.contract.error.invalid_arrival_time") : t("dash.contract.editor.arrivalHint")}
+                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 300 } }}
+                />
+              )}
+              <Stack direction="row" spacing={1.5}>
+                <MoneyField
+                  // Remount on type change so the field shows the new default price.
+                  key={coverage.type}
+                  label={t("dash.contract.editor.price")}
+                  cents={coverage.priceCents}
+                  onChange={(cents) => cents !== null && nested("coverage", { priceCents: cents })}
+                />
+                <NumberField
+                  label={t("dash.contract.editor.depositPercent")}
+                  value={terms.depositPercent}
+                  min={0}
+                  max={100}
+                  suffix="%"
+                  onChange={(depositPercent) => update({ depositPercent })}
+                />
+              </Stack>
             </Section>
 
             <Divider />

@@ -47,7 +47,6 @@ import {
   type EventContract,
   type EventDocument,
   formatMoney,
-  type PackageId,
   type PaymentType,
 } from "@/lib/contract-types";
 import { useDashboardIntl } from "@/lib/use-dashboard-intl";
@@ -64,11 +63,6 @@ const STATUS_COLORS: Record<ContractStatus, "default" | "info" | "warning" | "su
   awaiting_client: "warning",
   signed: "success",
   uploaded_physical: "success",
-};
-
-const DEFAULT_PACKAGE_NAMES: Record<PackageId, string> = {
-  full: "Cobertura completa (desde maquillaje)",
-  from_ceremony: "Desde la misa (sin maquillaje)",
 };
 
 /** wa.me wants digits only; 10-digit Mexican numbers get the country code. */
@@ -115,7 +109,6 @@ export function EventDocuments({ event, data, loadError }: EventDocumentsProps) 
 
   const { documents, contract, defaults } = data;
   const current = contract.current;
-  const packageNames = current?.packageNames ?? contract.history[0]?.packageNames ?? DEFAULT_PACKAGE_NAMES;
   const signedContract: EventContract | null =
     current?.status === "signed" ? current : (contract.history.find((c) => c.status === "signed") ?? null);
   const receipts = documents.filter((d) => d.kind === "payment_receipt");
@@ -383,7 +376,7 @@ export function EventDocuments({ event, data, loadError }: EventDocumentsProps) 
               />
               <SummaryRow label={t("dash.summary.venue")} value={signedContract.client.venue} />
               <Divider sx={{ my: 1 }} />
-              <SummaryRow label={t("dash.summary.plan")} value={amounts.packageName ?? "—"} />
+              <SummaryRow label={t("dash.summary.plan")} value={amounts.coverageName} />
               <SummaryRow
                 label={t("dash.summary.extended")}
                 value={t(signedContract.client.extendedVersion ? "dash.common.yes" : "dash.common.no")}
@@ -503,7 +496,6 @@ export function EventDocuments({ event, data, loadError }: EventDocumentsProps) 
           initialTerms={current?.terms ?? signedContract?.terms ?? defaults}
           status={current?.status ?? "none"}
           version={current?.version ?? null}
-          packageNames={packageNames}
           onClose={() => setEditingContract(false)}
         />
       )}

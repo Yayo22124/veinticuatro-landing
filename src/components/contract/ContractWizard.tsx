@@ -38,7 +38,6 @@ import {
   type ContractAmounts,
   type ContractClient,
   formatMoney,
-  type PackageId,
   PRINT_FINISHES,
   PRINT_SIZES,
   type PrintFinish,
@@ -65,7 +64,6 @@ interface FormState {
   eventType: string;
   eventDate: string;
   venue: string;
-  packageId: PackageId | "";
   extendedVersion: boolean;
   photobookQuantity: number;
   prints: PrintLine[];
@@ -152,9 +150,8 @@ function Row({ label, value, strong, muted }: { label: ReactNode; value: ReactNo
 /** Mirrors computeAmounts in the API, for instant feedback; the API result is authoritative. */
 function estimate(contract: PublicContract, form: FormState): ContractAmounts {
   const { terms } = contract;
-  const pkg = terms.packages.find((p) => p.id === form.packageId) ?? null;
-  const service = pkg?.priceCents ?? null;
-  const deposit = service === null ? null : Math.round((service * terms.depositPercent) / 100);
+  const service = terms.coverage.priceCents;
+  const deposit = Math.round((service * terms.depositPercent) / 100);
   const products: ContractAmounts["products"] = [];
   if (terms.photobook.offered && form.photobookQuantity > 0) {
     products.push({
@@ -176,11 +173,10 @@ function estimate(contract: PublicContract, form: FormState): ContractAmounts {
     }
   }
   return {
-    packageId: pkg?.id ?? null,
-    packageName: pkg?.name ?? null,
+    coverageName: terms.coverage.name,
     serviceCents: service,
     depositCents: deposit,
-    balanceCents: service === null || deposit === null ? null : service - deposit,
+    balanceCents: service - deposit,
     depositPercent: terms.depositPercent,
     balancePercent: 100 - terms.depositPercent,
     products,
@@ -198,7 +194,7 @@ function AmountsSummary({ amounts, contract, locale }: { amounts: ContractAmount
       <Typography variant="overline" color="text.secondary">
         {t("contract.summary.service")}
       </Typography>
-      <Row label={amounts.packageName ?? t("contract.summary.noPlan")} value={money(amounts.serviceCents)} strong />
+      <Row label={amounts.coverageName} value={money(amounts.serviceCents)} strong />
       <Row
         muted
         label={t("contract.summary.deposit", { percent: amounts.depositPercent })}
@@ -255,7 +251,6 @@ export function ContractWizard({ token, contract, html }: ContractWizardProps) {
     eventType: prefill.eventType ?? "",
     eventDate: prefill.eventDate ?? "",
     venue: prefill.venue ?? "",
-    packageId: terms.packages.length === 1 ? (terms.packages[0]?.id ?? "") : "",
     extendedVersion: false,
     photobookQuantity: 0,
     prints: [],
@@ -289,7 +284,6 @@ export function ContractWizard({ token, contract, html }: ContractWizardProps) {
     eventType: form.eventType.trim(),
     eventDate: form.eventDate,
     venue: form.venue.trim(),
-    packageId: form.packageId as PackageId,
     extendedVersion: form.extendedVersion,
     photobookQuantity: form.photobookQuantity,
     prints: form.prints,
@@ -305,7 +299,6 @@ export function ContractWizard({ token, contract, html }: ContractWizardProps) {
     if (!form.eventType.trim()) next.eventType = required;
     if (!DATE_RE.test(form.eventDate)) next.eventDate = required;
     if (!form.venue.trim()) next.venue = required;
-    if (!form.packageId) next.packageId = t("contract.form.choosePlan");
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -475,45 +468,14 @@ export function ContractWizard({ token, contract, html }: ContractWizardProps) {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
               {t("contract.form.planHint", { percent: terms.depositPercent })}
             </Typography>
-            <RadioGroup value={form.packageId} onChange={(e) => set("packageId", e.target.value as PackageId)}>
-              {terms.packages.map((pkg) => {
-                const deposit = Math.round((pkg.priceCents * terms.depositPercent) / 100);
-                return (
-                  <Paper
-                    key={pkg.id}
-                    variant="outlined"
-                    sx={{
-                      px: 2,
-                      py: 1,
-                      mb: 1,
-                      borderColor: form.packageId === pkg.id ? "primary.main" : "divider",
-                    }}
-                  >
-                    <FormControlLabel
-                      value={pkg.id}
-                      control={<Radio />}
-                      sx={{ width: "100%", mr: 0 }}
-                      label={
-                        <Box sx={{ py: 0.5 }}>
-                          <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                            {pkg.name} · {money(pkg.priceCents)}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {t(`contract.package.${pkg.id}`)}{" "}
-                            {t("contract.form.split", { deposit: money(deposit), balance: money(pkg.priceCents - deposit) })}
-                          </Typography>
-                        </Box>
-                      }
-                    />
-                  </Paper>
-                );
-              })}
-            </RadioGroup>
-            {errors.packageId && (
-              <Typography variant="caption" color="error">
-                {errors.packageId}
+            <Paper variant="outlined" sx={{ px: 2, py: 1.5, borderColor: "primary.main" }}>
+              <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                {terms.coverage.name} · {money(terms.coverage.priceCents)}
               </Typography>
-            )}
+              <Typography variant="caption" color="text.secondary">
+                {t(`contract.coverage.${terms.coverage.type}`, { time: terms.coverage.arrivalTime ?? "" })}
+              </Typography>
+            </Paper>
 
             <Typography variant="subtitle2" sx={{ mt: 2 }}>
               {t("contract.form.extended")}
