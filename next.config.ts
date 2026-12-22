@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { scanLandingPhotos } from "./src/lib/landing-photos-scan";
 
 /**
  * Low-risk hardening headers. A full script/style Content-Security-Policy is
@@ -20,8 +21,15 @@ const privateReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Landing photos found in public/landing (names and sizes), read once per build.
+  env: { LANDING_PHOTOS: JSON.stringify(scanLandingPhotos()) },
   images: {
-    unoptimized: true,
+    // Only the landing uses next/image; galleries serve R2 files directly.
+    // WebP only: one transformation per size keeps Vercel image usage low.
+    formats: ["image/webp"],
+    deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
+    imageSizes: [256, 384],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   async headers() {
     // Later entries override earlier ones for the same header key.
