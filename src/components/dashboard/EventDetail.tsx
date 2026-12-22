@@ -38,6 +38,7 @@ import {
   type ReconcileReport,
 } from "@/app/dashboard/actions";
 import { BatchUploader } from "@/components/dashboard/BatchUploader";
+import { MetadataCleaner } from "@/components/dashboard/MetadataCleaner";
 import { EventFormDialog } from "@/components/dashboard/EventFormDialog";
 import { EventDocuments, type EventDocumentsData } from "@/components/dashboard/documents/EventDocuments";
 import { PhotoManager } from "@/components/dashboard/PhotoManager";
@@ -309,6 +310,8 @@ export function EventDetail({ event, assets, role, documents, documentsError }: 
           </Typography>
         )}
       </Paper>
+
+      {!isLegacy && <MetadataCleaner eventId={event.id} photoCount={photos.length} />}
 
       <PhotoManager event={event} photos={photos} role={role} />
 

@@ -256,6 +256,51 @@ export async function deleteAssetAction(eventId: string, assetId: string): Promi
 
 // ------------------------------------------------------------------ users
 
+// ------------------------------------------------------- metadata cleanup
+
+export interface MetadataTarget {
+  id: string;
+  fileName: string;
+  contentType: string | null;
+  width: number | null;
+  height: number | null;
+  getUrl: string;
+  putUrl: string;
+}
+
+export interface MetadataTargetsPage {
+  items: MetadataTarget[];
+  total: number;
+  nextOffset: number | null;
+}
+
+export async function metadataTargetsAction(eventId: string, offset: number): Promise<ActionResult<MetadataTargetsPage>> {
+  try {
+    const data = await adminFetch<MetadataTargetsPage>(`/api/admin/events/${encodeURIComponent(eventId)}/metadata/targets`, {
+      method: "POST",
+      body: JSON.stringify({ offset }),
+    });
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function confirmMetadataCleanAction(
+  eventId: string,
+  ids: string[],
+): Promise<ActionResult<{ updated: number; deltaBytes: number }>> {
+  try {
+    const data = await adminFetch<{ updated: number; deltaBytes: number }>(
+      `/api/admin/events/${encodeURIComponent(eventId)}/metadata/confirm`,
+      { method: "POST", body: JSON.stringify({ ids }) },
+    );
+    return { ok: true, data };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
 export interface InviteResult {
   invitation: AdminInvitation;
   emailSent: boolean;

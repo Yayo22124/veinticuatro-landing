@@ -17,6 +17,7 @@ import {
   type UploadFileSpec,
 } from "@/app/dashboard/actions";
 import { formatStorage } from "@/lib/admin-format";
+import { stripMetadata } from "@/lib/strip-metadata";
 import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 import { canGeneratePreview, generateWebpPreview, type WebpPreview } from "@/lib/webp-preview";
 
@@ -24,6 +25,8 @@ const CHUNK_SIZE = 10;
 const PREVIEW_CONCURRENCY = 2;
 const UPLOAD_CONCURRENCY = 3;
 const VIDEO_OR_ZIP_RE = /\.(mp4|mov|m4v|webm|zip)$/i;
+/** Photo formats whose metadata is not cleaned (only JPEG and PNG are). */
+const UNCLEANABLE_PHOTO_RE = /\.(heic|heif|tiff?|webp|avif|dng)$/i;
 
 type ItemStatus = "pending" | "preview" | "uploading" | "confirming" | "done" | "error";
 
@@ -97,48 +100,69 @@ export function BatchUploader({ eventId, remainingBytes }: { eventId: string; re
   };
 
   const processChunk = async (chunk: UploadItem[]) => {
-    // 1) WebP previews (photos only), in the browser.
+    // 1) Lossless metadata cleanup + WebP previews (photos only), in the browser.
+    const bodies = new Map<string, Blob>();
     const previews = new Map<string, WebpPreview>();
     await runPool(chunk, PREVIEW_CONCURRENCY, async (item) => {
-      if (VIDEO_OR_ZIP_RE.test(item.file.name) || !canGeneratePreview(item.file)) return;
-      update(item.id, { status: "preview" });
+      if (VIDEO_OR_ZIP_RE.test(item.file.name)) {
+        bodies.set(item.id, item.file);
+        return;
+      }
+      update(item.id, { status: "preview", note: undefined });
+      let body: Blob = item.file;
       try {
-        previews.set(item.id, await generateWebpPreview(item.file));
+        const cleaned = await stripMetadata(item.file);
+        body = cleaned.blob;
+        if (!cleaned.supported && UNCLEANABLE_PHOTO_RE.test(item.file.name)) {
+          update(item.id, { note: t("dash.upload.metadataUnsupported") });
+        }
+      } catch {
+        // A JPEG/PNG we cannot parse is not uploaded with its metadata intact.
+        update(item.id, { status: "error", note: t("dash.upload.metadataFailed") });
+        return;
+      }
+      bodies.set(item.id, body);
+      if (!canGeneratePreview(item.file)) return;
+      try {
+        previews.set(item.id, await generateWebpPreview(new File([body], item.file.name, { type: item.file.type })));
       } catch {
         update(item.id, { note: t("dash.upload.previewFailed") });
       }
     });
+    const ready = chunk.filter((item) => bodies.has(item.id));
+    if (ready.length === 0) return;
 
     // 2) Presigned URLs from the API.
-    const specs: UploadFileSpec[] = chunk.map((item) => ({
+    const specs: UploadFileSpec[] = ready.map((item) => ({
       name: item.file.name,
-      size: item.file.size,
+      size: bodies.get(item.id)!.size,
       contentType: item.file.type || "application/octet-stream",
       previewSize: previews.get(item.id)?.blob.size ?? null,
     }));
     const urls = await requestUploadUrlsAction(eventId, specs);
     if (!urls.ok) {
-      chunk.forEach((item) => update(item.id, { status: "error", note: errorText(urls.error) }));
+      ready.forEach((item) => update(item.id, { status: "error", note: errorText(urls.error) }));
       if (urls.error === "quota_exceeded") throw new Error(errorText("quota_exceeded"));
       return;
     }
 
-    // 3) Direct PUT to R2 (original + WebP).
+    // 3) Direct PUT to R2 (cleaned original + WebP).
     const confirmItems: (ConfirmItem & { itemId: string })[] = [];
     await runPool(
-      chunk.map((item, i) => ({ item, target: urls.data[i]! })),
+      ready.map((item, i) => ({ item, index: i, target: urls.data[i]! })),
       UPLOAD_CONCURRENCY,
-      async ({ item, target }) => {
+      async ({ item, index, target }) => {
+        const body = bodies.get(item.id)!;
         const preview = previews.get(item.id);
-        const total = item.file.size + (preview?.blob.size ?? 0);
+        const total = body.size + (preview?.blob.size ?? 0);
         update(item.id, { status: "uploading", progress: 0 });
         try {
-          await putWithProgress(target.originalUrl, item.file, specs[chunk.indexOf(item)]!.contentType, (loaded) =>
+          await putWithProgress(target.originalUrl, body, specs[index]!.contentType, (loaded) =>
             update(item.id, { progress: (loaded / total) * 100 }),
           );
           if (preview && target.previewUrl) {
             await putWithProgress(target.previewUrl, preview.blob, "image/webp", (loaded) =>
-              update(item.id, { progress: ((item.file.size + loaded) / total) * 100 }),
+              update(item.id, { progress: ((body.size + loaded) / total) * 100 }),
             );
           }
           confirmItems.push({
