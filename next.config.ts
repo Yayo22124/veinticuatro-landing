@@ -29,6 +29,11 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/gallery/:path*", headers: privateReferrer },
       { source: "/dashboard/:path*", headers: privateReferrer },
+      // Contract links carry a bearer token: never leak it, never index it.
+      {
+        source: "/contract/:path*",
+        headers: [...privateReferrer, { key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };
