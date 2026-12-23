@@ -16,11 +16,14 @@ import { landingSeries } from "@/content/landing-photos";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 import { LandingPhoto } from "./LandingPhoto";
 import { MatColorPicker } from "./MatColorPicker";
-import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene, Typewriter } from "./motion";
+import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene, ScrollStrip, Typewriter } from "./motion";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 import { DISPLAY_FONT, MONO_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
 
 const SECTION_PY = { xs: 9, md: 14 };
+
+/** Portfolio: photos in the pinned horizontal pan; the rest are in a sideways row. */
+const PINNED_PHOTOS = 4;
 
 const PILL_BUTTON_SX = { borderRadius: 999, px: 3, py: 1.25 } as const;
 
@@ -537,49 +540,80 @@ export async function PortfolioSection({ c }: SectionProps) {
 
       {portfolio.collections.map((collection, index) => {
         const photos = series[index]!;
+        // Only the first photos pin the page; the rest go in a sideways row.
+        const pinned = photos.slice(0, PINNED_PHOTOS);
+        const rest = photos.slice(PINNED_PHOTOS);
         const count = photos.length || collection.placeholders.length;
         const frameHeight = { xs: "min(56vh, 460px)", md: "min(64vh, 680px)" };
         return (
-          <HorizontalGallery
-            key={collection.id}
-            label={collection.title}
-            header={
-              <Container maxWidth="lg">
-                <Stack direction="row" sx={{ alignItems: "flex-end", justifyContent: "space-between", gap: 3 }}>
-                  <Box>
-                    <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontStyle: "italic", fontSize: { xs: "2.5rem", md: "4rem" }, lineHeight: 1, letterSpacing: "-0.03em" }}>
-                      <Typewriter text={collection.title} speed={80} />
-                    </Typography>
-                    <Typography sx={{ mt: 1.5, color: "text.secondary", maxWidth: 440 }}>{collection.text}</Typography>
-                  </Box>
-                  <Stack sx={{ alignItems: "flex-end", flexShrink: 0 }}>
-                    <Typography sx={{ fontFamily: MONO_FONT, fontSize: { xs: "1.25rem", md: "1.5rem" }, color: "var(--landing-accent)" }}>
-                      {String(count).padStart(2, "0")}
-                    </Typography>
-                    <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{portfolio.scrollHint} →</Typography>
+          <Box key={collection.id}>
+            <HorizontalGallery
+              label={collection.title}
+              header={
+                <Container maxWidth="lg">
+                  <Stack direction="row" sx={{ alignItems: "flex-end", justifyContent: "space-between", gap: 3 }}>
+                    <Box>
+                      <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontStyle: "italic", fontSize: { xs: "2.5rem", md: "4rem" }, lineHeight: 1, letterSpacing: "-0.03em" }}>
+                        <Typewriter text={collection.title} speed={80} />
+                      </Typography>
+                      <Typography sx={{ mt: 1.5, color: "text.secondary", maxWidth: 440 }}>{collection.text}</Typography>
+                    </Box>
+                    <Stack sx={{ alignItems: "flex-end", flexShrink: 0 }}>
+                      <Typography sx={{ fontFamily: MONO_FONT, fontSize: { xs: "1.25rem", md: "1.5rem" }, color: "var(--landing-accent)" }}>
+                        {String(count).padStart(2, "0")}
+                      </Typography>
+                      <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{portfolio.scrollHint} →</Typography>
+                    </Stack>
                   </Stack>
-                </Stack>
-              </Container>
-            }
-          >
-            {photos.length > 0
-              ? photos.map((photo, i) => (
-                  <Box key={photo.slot} sx={{ height: frameHeight, flexShrink: 0 }}>
+                </Container>
+              }
+            >
+              {photos.length > 0
+                ? pinned.map((photo, i) => (
+                    <Box key={photo.slot} sx={{ height: frameHeight, flexShrink: 0 }}>
+                      <LandingPhoto
+                        spec={{ label: `${collection.title} · ${i + 1}`, ratio: "3:2", tone: "stone" }}
+                        photo={photo}
+                        natural
+                        sizes="(min-width: 900px) 50vw, 85vw"
+                        sx={{ height: "100%", width: "auto" }}
+                      />
+                    </Box>
+                  ))
+                : collection.placeholders.map((spec, i) => (
+                    <Box key={i} sx={{ height: frameHeight, flexShrink: 0, aspectRatio: spec.ratio.replace(":", " / ") }}>
+                      <PhotoPlaceholder {...spec} sx={{ height: "100%" }} />
+                    </Box>
+                  ))}
+            </HorizontalGallery>
+            {rest.length > 0 && (
+              <ScrollStrip
+                label={`${collection.title} · ${portfolio.more.title}`}
+                previousLabel={portfolio.more.previous}
+                nextLabel={portfolio.more.next}
+                header={
+                  <>
+                    <Typography component="h4" sx={{ fontFamily: DISPLAY_FONT, fontStyle: "italic", fontSize: { xs: "1.5rem", md: "2rem" }, lineHeight: 1.1 }}>
+                      {portfolio.more.title}
+                    </Typography>
+                    <Typography sx={{ ...OVERLINE_SX, mt: 0.75 }}>{portfolio.more.hint} →</Typography>
+                  </>
+                }
+              >
+                {rest.map((photo, i) => (
+                  <Box key={photo.slot} sx={{ height: { xs: "min(42vh, 320px)", md: "min(46vh, 420px)" } }}>
                     <LandingPhoto
-                      spec={{ label: `${collection.title} · ${i + 1}`, ratio: "3:2", tone: "stone" }}
+                      spec={{ label: `${collection.title} · ${PINNED_PHOTOS + i + 1}`, ratio: "3:2", tone: "stone" }}
                       photo={photo}
                       natural
-                      sizes="(min-width: 900px) 50vw, 85vw"
+                      sizes="(min-width: 900px) 32vw, 70vw"
                       sx={{ height: "100%", width: "auto" }}
                     />
                   </Box>
-                ))
-              : collection.placeholders.map((spec, i) => (
-                  <Box key={i} sx={{ height: frameHeight, flexShrink: 0, aspectRatio: spec.ratio.replace(":", " / ") }}>
-                    <PhotoPlaceholder {...spec} sx={{ height: "100%" }} />
-                  </Box>
                 ))}
-          </HorizontalGallery>
+              </ScrollStrip>
+            )}
+          </Box>
         );
       })}
     </Box>

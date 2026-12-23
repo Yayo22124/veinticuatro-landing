@@ -131,6 +131,8 @@ export interface LandingContent {
     intro: string;
     instagramCta: string;
     scrollHint: string;
+    /** Row with the photos after the first four (scrolled sideways on demand). */
+    more: { title: string; hint: string; previous: string; next: string };
     collections: PortfolioCollection[];
   };
   delivery: {
@@ -282,6 +284,7 @@ const ES: LandingContent = {
     intro: "Dos historias recientes, foto por foto.",
     instagramCta: "Ver más en Instagram",
     scrollHint: "Desliza",
+    more: { title: "Más fotos", hint: "Desliza de lado para verlas todas", previous: "Fotos anteriores", next: "Más fotos" },
     collections: [
       {
         id: "preboda",
@@ -522,6 +525,7 @@ const EN: LandingContent = {
     intro: "Two recent stories, photo by photo.",
     instagramCta: "See more on Instagram",
     scrollHint: "Scroll",
+    more: { title: "More photos", hint: "Swipe sideways to see them all", previous: "Previous photos", next: "More photos" },
     collections: [
       {
         id: "preboda",

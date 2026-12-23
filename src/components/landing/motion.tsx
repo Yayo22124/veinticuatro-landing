@@ -9,6 +9,7 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, use
  *  - <ScrollScene> exposes the scroll progress of a block as the CSS variable
  *    --p (0 → 1), so children animate with plain CSS (transform, clip-path).
  *  - <HorizontalGallery> turns vertical scroll into a horizontal pan.
+ *  - <ScrollStrip> is a plain sideways row (no pinning) for the rest.
  * Everything is progressive: without JS or with "reduce motion" the content
  * is simply shown in place.
  */
@@ -270,5 +271,112 @@ export function Typewriter({ text, delay = 0, speed = 55, keepCaret = false, cla
       {(!done || keepCaret) && <span className="landing-tw-caret" aria-hidden="true" />}
       <span className="landing-tw-rest">{text.slice(count)}</span>
     </span>
+  );
+}
+
+// -------------------------------------------------------------- ScrollStrip
+
+interface ScrollStripProps {
+  /** Accessible name of the strip. */
+  label: string;
+  previousLabel: string;
+  nextLabel: string;
+  header?: ReactNode;
+  children: ReactNode;
+}
+
+/**
+ * A row the visitor scrolls sideways on demand (swipe, trackpad, arrows or
+ * the buttons), without pinning the page: the vertical scroll never stops.
+ */
+export function ScrollStrip({ label, previousLabel, nextLabel, header, children }: ScrollStripProps) {
+  const row = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const start = el.scrollLeft <= 4;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      observer?.disconnect();
+    };
+  }, [measure]);
+
+  const page = (direction: 1 | -1) => {
+    const el = row.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  };
+
+  const button = (direction: 1 | -1, disabled: boolean) => (
+    <Box
+      component="button"
+      type="button"
+      aria-label={direction === 1 ? nextLabel : previousLabel}
+      disabled={disabled}
+      onClick={() => page(direction)}
+      sx={{
+        width: 44,
+        height: 44,
+        borderRadius: "50%",
+        border: "1px solid",
+        borderColor: "divider",
+        backgroundColor: "background.paper",
+        color: "text.primary",
+        fontSize: "1.125rem",
+        cursor: "pointer",
+        transition: "opacity 0.2s, transform 0.2s",
+        "&:disabled": { opacity: 0.35, cursor: "default" },
+        "&:not(:disabled):hover": { transform: "scale(1.06)" },
+        "&:focus-visible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: 2 },
+      }}
+    >
+      {direction === 1 ? "→" : "←"}
+    </Box>
+  );
+
+  return (
+    <Box sx={{ py: { xs: 2, md: 3 } }}>
+      <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 2, px: { xs: 2, sm: 4, md: 8 } }}>
+        <Box sx={{ minWidth: 0 }}>{header}</Box>
+        <Box sx={{ display: { xs: "none", sm: "flex" }, gap: 1, flexShrink: 0 }}>
+          {button(-1, edges.start)}
+          {button(1, edges.end)}
+        </Box>
+      </Box>
+      <Box
+        ref={row}
+        role="region"
+        aria-label={label}
+        tabIndex={0}
+        sx={{
+          mt: 2,
+          display: "flex",
+          gap: { xs: 1.5, md: 2 },
+          px: { xs: 2, sm: 4, md: 8 },
+          scrollPaddingInline: { xs: 16, sm: 32, md: 64 },
+          overflowX: "auto",
+          overscrollBehaviorX: "contain",
+          scrollSnapType: "x mandatory",
+          scrollbarWidth: "thin",
+          "& > *": { scrollSnapAlign: "start", flexShrink: 0 },
+          "&:focus-visible": { outline: "2px solid", outlineColor: "text.primary", outlineOffset: -2 },
+        }}
+      >
+        {children}
+      </Box>
+    </Box>
   );
 }
