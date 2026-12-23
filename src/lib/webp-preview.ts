@@ -24,9 +24,10 @@ export function canGeneratePreview(file: File): boolean {
   return /\.(jpe?g|png|webp|avif|heic|heif)$/i.test(file.name);
 }
 
-type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
+export type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
+export type AnyContext = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
-function createCanvas(width: number, height: number): AnyCanvas {
+export function createCanvas(width: number, height: number): AnyCanvas {
   if (typeof OffscreenCanvas !== "undefined") {
     return new OffscreenCanvas(width, height);
   }
@@ -43,6 +44,17 @@ async function canvasToBlob(canvas: AnyCanvas, quality: number): Promise<Blob | 
   return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
 }
 
+/** Encodes the whole canvas as WebP (native encoder, else WebAssembly). */
+export async function encodeCanvasWebp(canvas: AnyCanvas, ctx: AnyContext, quality: number): Promise<Blob> {
+  const blob = await canvasToBlob(canvas, quality);
+  if (blob && blob.type === "image/webp") return blob;
+  // Native WebP encoding unsupported: encode with WebAssembly.
+  const { default: encode } = await import("@jsquash/webp/encode");
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const buffer = await encode(imageData, { quality: Math.round(quality * 100) });
+  return new Blob([buffer], { type: "image/webp" });
+}
+
 /** Throws if the browser cannot decode the image (e.g. HEIC outside Safari). */
 export async function generateWebpPreview(file: File): Promise<WebpPreview> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -52,10 +64,7 @@ export async function generateWebpPreview(file: File): Promise<WebpPreview> {
     const height = Math.max(1, Math.round(bitmap.height * scale));
 
     const canvas = createCanvas(width, height);
-    const ctx = canvas.getContext("2d") as
-      | OffscreenCanvasRenderingContext2D
-      | CanvasRenderingContext2D
-      | null;
+    const ctx = canvas.getContext("2d") as AnyContext | null;
     if (!ctx) {
       throw new Error("canvas_unavailable");
     }
@@ -63,15 +72,7 @@ export async function generateWebpPreview(file: File): Promise<WebpPreview> {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, 0, 0, width, height);
 
-    let blob = await canvasToBlob(canvas, PREVIEW_QUALITY);
-    if (!blob || blob.type !== "image/webp") {
-      // Native WebP encoding unsupported: encode with WebAssembly.
-      const { default: encode } = await import("@jsquash/webp/encode");
-      const imageData = ctx.getImageData(0, 0, width, height);
-      const buffer = await encode(imageData, { quality: Math.round(PREVIEW_QUALITY * 100) });
-      blob = new Blob([buffer], { type: "image/webp" });
-    }
-
+    const blob = await encodeCanvasWebp(canvas, ctx, PREVIEW_QUALITY);
     return { blob, width, height, sourceWidth: bitmap.width, sourceHeight: bitmap.height };
   } finally {
     bitmap.close();
