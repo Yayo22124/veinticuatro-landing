@@ -16,6 +16,7 @@ import Typography from "@mui/material/Typography";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useRef, useState } from "react";
+import { deleteLandingPhotoAction } from "@/app/dashboard/landing/actions";
 import { LANDING_SLOT_GROUPS, type LandingSlot, type LandingSlotGroup } from "@/content/landing-slots";
 import type { LandingPhotoInfo } from "@/lib/landing-photos-scan";
 import { useDashboardIntl } from "@/lib/use-dashboard-intl";
@@ -27,7 +28,7 @@ const MAX_BYTES = 80 * 1024 * 1024;
 
 interface LandingPhotosManagerProps {
   photos: Record<string, LandingPhotoInfo>;
-  /** Only with `pnpm dev`: the files live in the repository. */
+  /** False when the API is not configured (nothing can be saved). */
   editable: boolean;
 }
 
@@ -67,11 +68,8 @@ export function LandingPhotosManager({ photos, editable }: LandingPhotosManagerP
     if (!removing) return;
     setBusy(true);
     try {
-      const response = await fetch(`/dashboard/landing/photos?slot=${encodeURIComponent(removing.id)}`, { method: "DELETE", redirect: "manual" });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? `http_${response.status}`);
-      }
+      const result = await deleteLandingPhotoAction(removing.id);
+      if (!result.ok) throw new Error(result.error);
       setRemoving(null);
       setMessage(t("dash.landing.removed"));
       router.refresh();
@@ -103,9 +101,9 @@ export function LandingPhotosManager({ photos, editable }: LandingPhotosManagerP
       </Box>
 
       {editable ? (
-        <Alert severity="info">{t("dash.landing.devNotice")}</Alert>
+        <Alert severity="info">{t("dash.landing.notice")}</Alert>
       ) : (
-        <Alert severity="warning">{t("dash.landing.prodNotice")}</Alert>
+        <Alert severity="warning">{t("dash.landing.apiMissing")}</Alert>
       )}
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>
@@ -168,15 +166,15 @@ export function LandingPhotosManager({ photos, editable }: LandingPhotosManagerP
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
                         {photo
-                          ? `${decodeURIComponent(photo.src.split("/").pop()!.split("?")[0]!)} · ${photo.width} × ${photo.height}`
-                          : `${slot.id}.webp · ${slot.ratios.join(" / ")}`}
+                          ? `${photo.width} × ${photo.height} · ${t(photo.stored ? "dash.landing.source.stored" : "dash.landing.source.local")}`
+                          : slot.ratios.join(" / ")}
                       </Typography>
                       {editable && (
                         <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                           <Button size="small" variant={photo ? "outlined" : "contained"} onClick={() => pick(slot)}>
                             {photo ? t("dash.landing.replace") : t("dash.landing.upload")}
                           </Button>
-                          {photo && (
+                          {photo?.stored && (
                             <Button size="small" color="error" onClick={() => setRemoving(slot)}>
                               {t("dash.landing.remove")}
                             </Button>

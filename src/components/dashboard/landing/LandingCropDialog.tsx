@@ -15,7 +15,8 @@ import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { type LandingSlot, RATIO_PARTS, type SlotRatio } from "@/content/landing-slots";
-import type { LandingPhotoInfo } from "@/lib/landing-photos-scan";
+import { confirmLandingPhotoAction, requestLandingUploadAction } from "@/app/dashboard/landing/actions";
+import { cropToWebp } from "@/lib/landing-webp";
 import { useDashboardIntl } from "@/lib/use-dashboard-intl";
 
 const MAX_ZOOM = 5;
@@ -51,13 +52,13 @@ interface LandingCropDialogProps {
   /** Object URL of `file`, owned (and revoked) by the parent. */
   url: string;
   onClose: () => void;
-  onSaved: (photo: LandingPhotoInfo | null) => void;
+  onSaved: () => void;
 }
 
 /**
  * Crop preview: the photo is shown inside a frame with the slot's ratio; drag
- * to move it, zoom with the slider or the wheel. Only the crop rectangle is
- * computed here; the local server cuts the original and saves it as WebP.
+ * to move it, zoom with the slider or the wheel. Saving cuts and encodes the
+ * WebP here in the browser and uploads it straight to R2.
  */
 export function LandingCropDialog({ slot, file, url, onClose, onSaved }: LandingCropDialogProps) {
   const { t, error: errorText } = useDashboardIntl();
@@ -144,18 +145,20 @@ export function LandingCropDialog({ slot, file, url, onClose, onSaved }: Landing
   const save = async () => {
     setSaving(true);
     setError(null);
-    const form = new FormData();
-    form.set("slot", slot.id);
-    form.set("ratio", ratio);
-    form.set("crop", JSON.stringify(crop));
-    form.set("file", file);
     try {
-      const response = await fetch("/dashboard/landing/photos", { method: "POST", body: form, redirect: "manual" });
-      const body = (await response.json().catch(() => ({}))) as { photo?: LandingPhotoInfo | null; error?: string };
-      if (!response.ok || !body.photo) throw new Error(body.error ?? `http_${response.status}`);
-      onSaved(body.photo);
+      const webp = await cropToWebp(file, crop, out.width, out.height).catch((err: Error) => {
+        throw new Error(err.message === "invalid_crop" ? "invalid_crop" : "process_failed");
+      });
+      const target = await requestLandingUploadAction(slot.id, webp.size);
+      if (!target.ok) throw new Error(target.error);
+      const put = await fetch(target.data.putUrl, { method: "PUT", headers: { "Content-Type": "image/webp" }, body: webp });
+      if (!put.ok) throw new Error("upload_failed");
+      const saved = await confirmLandingPhotoAction(slot.id, target.data.key);
+      if (!saved.ok) throw new Error(saved.error);
+      onSaved();
     } catch (err) {
-      setError(errorText("dash.landing", (err as Error).message));
+      const code = err instanceof TypeError ? "upload_failed" : (err as Error).message;
+      setError(errorText("dash.landing", code));
       setSaving(false);
     }
   };
