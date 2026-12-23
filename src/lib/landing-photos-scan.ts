@@ -6,8 +6,15 @@
  * with each photo's pixel size, is inlined as LANDING_PHOTOS so pages know
  * which photos exist without touching the filesystem at runtime (on Vercel the
  * public folder is served by the CDN, not bundled with the functions).
+ * In development the pages call it again on each render (cheap: files are
+ * only re-read when their size or date changes), so a photo saved from the
+ * dashboard shows up without restarting.
+ *
+ * Each src carries ?v=<content hash>: replacing a photo under the same name
+ * changes its URL, so no cache (browser, image optimizer, CDN) serves the old one.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export interface LandingPhotoInfo {
@@ -18,6 +25,30 @@ export interface LandingPhotoInfo {
 
 const EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 const SLOT_RE = /^[a-z0-9][a-z0-9-]*$/;
+/** WebP first: it is what the dashboard writes. */
+const PRIORITY: Record<string, number> = { webp: 0, jpg: 1, jpeg: 2, png: 3 };
+
+const cache = new Map<string, { size: number; mtimeMs: number; info: LandingPhotoInfo | null }>();
+
+function readPhoto(dir: string, file: string): LandingPhotoInfo | null {
+  const path = join(dir, file);
+  const stat = statSync(path);
+  const hit = cache.get(path);
+  if (hit && hit.size === stat.size && hit.mtimeMs === stat.mtimeMs) return hit.info;
+  const buf = readFileSync(path);
+  const size = imageSize(buf);
+  let info: LandingPhotoInfo | null = null;
+  if (!size || size.width < 1 || size.height < 1) {
+    console.warn(`[landing] ${file}: formato no reconocido, se ignora.`);
+  } else {
+    const version = createHash("sha1").update(buf).digest("hex").slice(0, 10);
+    info = { src: `/landing/${encodeURIComponent(file)}?v=${version}`, ...size };
+  }
+  cache.set(path, { size: stat.size, mtimeMs: stat.mtimeMs, info });
+  return info;
+}
+
+const extOf = (file: string) => file.slice(file.lastIndexOf(".") + 1).toLowerCase();
 
 /** EXIF orientation (1–8) from a JPEG APP1 segment, or 1. */
 function jpegOrientation(buf: Buffer, start: number, end: number): number {
@@ -91,17 +122,19 @@ export function scanLandingPhotos(root = process.cwd()): Record<string, LandingP
     return {};
   }
   const photos: Record<string, LandingPhotoInfo> = {};
-  for (const file of files.sort()) {
-    if (!EXTENSIONS.test(file)) continue;
+  const candidates = files
+    .filter((file) => EXTENSIONS.test(file))
+    .sort((a, b) => (PRIORITY[extOf(a)] ?? 9) - (PRIORITY[extOf(b)] ?? 9) || a.localeCompare(b));
+  for (const file of candidates) {
     const slot = file.replace(EXTENSIONS, "").toLowerCase();
-    if (!SLOT_RE.test(slot) || photos[slot]) continue;
+    if (!SLOT_RE.test(slot)) continue;
+    if (photos[slot]) {
+      console.warn(`[landing] ${file}: ya hay otra foto para "${slot}", se usa la .webp. Borra la que sobra.`);
+      continue;
+    }
     try {
-      const size = imageSize(readFileSync(join(dir, file)));
-      if (!size || size.width < 1 || size.height < 1) {
-        console.warn(`[landing] ${file}: formato no reconocido, se ignora.`);
-        continue;
-      }
-      photos[slot] = { src: `/landing/${encodeURIComponent(file)}`, ...size };
+      const info = readPhoto(dir, file);
+      if (info) photos[slot] = info;
     } catch (error) {
       console.warn(`[landing] ${file}: no se pudo leer (${(error as Error).message}).`);
     }

@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
     deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
     imageSizes: [256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Landing photos carry ?v=<content hash> (a replaced photo gets a new URL);
+    // every other local image keeps the default "no query string" rule.
+    localPatterns: [{ pathname: "/landing/**" }, { pathname: "/**", search: "" }],
   },
   async headers() {
     // Later entries override earlier ones for the same header key.
