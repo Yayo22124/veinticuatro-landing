@@ -1,5 +1,6 @@
 "use client";
 
+import AddPhotoAlternateOutlinedIcon from "@mui/icons-material/AddPhotoAlternateOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -37,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", labelId: "dash.nav.events", icon: <PhotoLibraryOutlinedIcon /> },
   { href: "/dashboard/users", labelId: "dash.nav.users", icon: <PeopleOutlineIcon />, roles: ["sysadmin"] },
   { href: "/dashboard/calendar", labelId: "dash.nav.calendar", icon: <CalendarMonthOutlinedIcon /> },
+  { href: "/dashboard/landing", labelId: "dash.nav.landing", icon: <AddPhotoAlternateOutlinedIcon /> },
 ];
 
 function isActive(pathname: string, href: string): boolean {

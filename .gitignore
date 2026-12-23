@@ -39,3 +39,6 @@ next-env.d.ts
 # macOS / Editors
 .DS_Store
 *.pem
+
+# Temporary files while the dashboard saves a landing photo
+public/landing/.*.tmp
