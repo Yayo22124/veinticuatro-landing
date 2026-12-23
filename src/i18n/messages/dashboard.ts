@@ -30,7 +30,7 @@ export const dashboardEs = {
   "dash.lifecycle.active": "Activo",
   "dash.lifecycle.expiring": "Por vencer",
   "dash.lifecycle.expired_pending_delete": "Vencido - borrar",
-  "dash.extension.0": "Sin extensión (3 meses incluidos)",
+  "dash.extension.0": "Sin extensión (6 meses incluidos)",
   "dash.extension.6": "+6 meses ($150 MXN)",
   "dash.extension.12": "+1 año ($250 MXN)",
 
@@ -524,7 +524,7 @@ export const dashboardEn: Record<keyof typeof dashboardEs, string> = {
   "dash.lifecycle.active": "Active",
   "dash.lifecycle.expiring": "Expiring soon",
   "dash.lifecycle.expired_pending_delete": "Expired - delete",
-  "dash.extension.0": "No extension (3 months included)",
+  "dash.extension.0": "No extension (6 months included)",
   "dash.extension.6": "+6 months ($150 MXN)",
   "dash.extension.12": "+1 year ($250 MXN)",
 

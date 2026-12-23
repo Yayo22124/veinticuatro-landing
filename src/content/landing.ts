@@ -43,6 +43,7 @@ export function whatsappLink(message: string): string {
 // ------------------------------------------------- shared (language-neutral)
 
 const EVENT_PRICE = "$4,500 MXN";
+const EVENT_FROM_CEREMONY_PRICE = "$4,000 MXN";
 const PHOTOBOOK_PRICE = "$2,200 MXN";
 const EXTENSION_6M_PRICE = "$150 MXN";
 const EXTENSION_12M_PRICE = "$250 MXN";
@@ -116,7 +117,7 @@ export interface LandingContent {
     items: Service[];
   };
   marquee: string[];
-  showcase: { overline: string; title: string; text: string; image: PlaceholderSpec };
+  showcase: { overline: string; title: string; titleAccent: string; text: string; image: PlaceholderSpec };
   portfolio: {
     overline: string;
     title: string;
@@ -210,14 +211,14 @@ const ES: LandingContent = {
   },
   hero: {
     overline: `Fotografía y video · ${REGION_ES}`,
-    headline: "Momentos reales,",
-    headlineAccent: "contados con calma.",
+    headline: "Capturamos momentos.",
+    headlineAccent: "Creamos recuerdos.",
     subtitle:
       "Somos un estudio de fotografía y videografía en la región de Huauchinango y Necaxa. Capturamos bodas, XV años, eventos, retratos y familias con una estética natural, cuidada y atemporal.",
     primaryCta: "Cotizar por WhatsApp",
     secondaryCta: "Ver servicios",
     images: [
-      { label: "Foto: Preboda", ratio: "4:5", tone: "sand", photo: "hero-principal", alt: "Sesión preboda de veinticuatro studio" },
+      { label: "Foto: Preboda", ratio: "2:3", tone: "sand", photo: "hero-principal", alt: "Sesión preboda de veinticuatro studio" },
       { label: "Foto: XV años", ratio: "3:2", tone: "dusk", photo: "hero-2", alt: "Retrato de XV años" },
       { label: "Foto: Preboda · detalle", ratio: "3:2", tone: "sage", photo: "hero-3", alt: "Detalle de una sesión preboda" },
     ],
@@ -225,9 +226,10 @@ const ES: LandingContent = {
   marquee: ["Preboda", "XV años", "Bodas", "Retratos", "Familias", "Video"],
   showcase: {
     overline: "Nuestra mirada",
-    title: "Cada historia tiene su propio ritmo.",
+    title: "Cada historia tiene",
+    titleAccent: "su propio ritmo.",
     text: "Observamos primero, fotografiamos después: luz natural, gestos reales y el lugar como parte de la historia.",
-    image: { label: "Foto: Escena principal", ratio: "16:9", tone: "ink", photo: "escena", alt: "Pareja en su sesión preboda" },
+    image: { label: "Foto: Escena principal", ratio: "3:2", tone: "ink", photo: "escena", alt: "Pareja en su sesión preboda" },
   },
   services: {
     overline: "Servicios",
@@ -251,8 +253,8 @@ const ES: LandingContent = {
           "Cobertura desde el maquillaje hasta que finaliza el evento.",
         ],
         price: EVENT_PRICE,
-        priceNote: "Foto y video",
-        image: { label: "Foto: XV años · evento", ratio: "16:9", tone: "dusk", photo: "servicio-eventos", alt: "Cobertura de un evento de XV años" },
+        priceNote: `Foto y video · desde la misa ${EVENT_FROM_CEREMONY_PRICE}`,
+        image: { label: "Foto: XV años · evento", ratio: "3:2", tone: "dusk", photo: "servicio-eventos", alt: "Cobertura de un evento de XV años" },
       },
       {
         id: "retratos",
@@ -262,7 +264,7 @@ const ES: LandingContent = {
           "Sesiones individuales, en pareja, familiares y con mascotas en locaciones naturales o en exterior.",
         tags: ["Individual", "Pareja", "Familia", "Con mascotas"],
         priceNote: "Cotización según la sesión",
-        image: { label: "Foto: Sesión preboda", ratio: "4:5", tone: "sage", photo: "servicio-sesiones", alt: "Sesión de pareja en exterior" },
+        image: { label: "Foto: Sesión preboda", ratio: "2:3", tone: "sage", photo: "servicio-sesiones", alt: "Sesión de pareja en exterior" },
       },
     ],
   },
@@ -278,9 +280,9 @@ const ES: LandingContent = {
         title: "Preboda",
         text: "Una sesión sin prisa, en los lugares que cuentan su historia.",
         placeholders: [
-          { label: "Foto: Preboda", ratio: "4:5", tone: "sand" },
+          { label: "Foto: Preboda", ratio: "2:3", tone: "sand" },
           { label: "Foto: Preboda", ratio: "3:2", tone: "stone" },
-          { label: "Foto: Preboda", ratio: "4:5", tone: "sage" },
+          { label: "Foto: Preboda", ratio: "2:3", tone: "sage" },
           { label: "Foto: Preboda", ratio: "3:2", tone: "sand" },
         ],
       },
@@ -290,9 +292,9 @@ const ES: LandingContent = {
         text: "El día completo: la preparación, la ceremonia y la fiesta.",
         placeholders: [
           { label: "Foto: XV años", ratio: "3:2", tone: "dusk" },
-          { label: "Foto: XV años", ratio: "4:5", tone: "ink" },
+          { label: "Foto: XV años", ratio: "2:3", tone: "ink" },
           { label: "Foto: XV años", ratio: "3:2", tone: "dusk" },
-          { label: "Foto: XV años", ratio: "4:5", tone: "stone" },
+          { label: "Foto: XV años", ratio: "2:3", tone: "stone" },
         ],
       },
     ],
@@ -312,12 +314,12 @@ const ES: LandingContent = {
         text: "Descarga los archivos originales, foto por foto o el paquete completo.",
       },
       {
-        title: "3 meses de almacenamiento incluidos",
+        title: "6 meses de almacenamiento incluidos",
         text: "Hasta 20–25 GB en la nube sin costo, para que compartas y descargues con calma.",
       },
     ],
     extensions: [
-      { label: "Incluido", period: "3 meses", price: "Gratis" },
+      { label: "Incluido", period: "6 meses", price: "Gratis" },
       { label: "Extensión", period: "+6 meses", price: EXTENSION_6M_PRICE },
       { label: "Extensión", period: "+1 año", price: EXTENSION_12M_PRICE },
     ],
@@ -372,8 +374,8 @@ const ES: LandingContent = {
       "Nos interesa lo que de verdad pasa: la gente, la luz y el lugar. Buscamos imágenes naturales y atemporales para personas, familias y eventos.",
     ],
     people: [
-      { name: "Eli Haziel", role: "Fotografía y video", image: { label: "Retrato: Eli Haziel", ratio: "4:5", tone: "stone", photo: "eli", alt: "Retrato de Eli Haziel" } },
-      { name: "Alejandro", role: "Fotografía y video", image: { label: "Retrato: Alejandro", ratio: "4:5", tone: "sand", photo: "alejandro", alt: "Retrato de Alejandro" } },
+      { name: "Eli Haziel", role: "Fotografía y video", image: { label: "Retrato: Eli Haziel", ratio: "2:3", tone: "stone", photo: "eli", alt: "Retrato de Eli Haziel" } },
+      { name: "Alejandro", role: "Fotografía y video", image: { label: "Retrato: Alejandro", ratio: "2:3", tone: "sand", photo: "alejandro", alt: "Retrato de Alejandro" } },
     ],
   },
   faq: {
@@ -390,7 +392,7 @@ const ES: LandingContent = {
       },
       {
         q: "¿Cuánto tiempo estará disponible mi galería?",
-        a: `Incluimos 3 meses de almacenamiento gratis (hasta 20–25 GB). Si necesitas más tiempo, puedes agregar 6 meses por ${EXTENSION_6M_PRICE} o 1 año por ${EXTENSION_12M_PRICE}.`,
+        a: `Incluimos 6 meses de almacenamiento gratis (hasta 20–25 GB). Si necesitas más tiempo, puedes agregar 6 meses por ${EXTENSION_6M_PRICE} o 1 año por ${EXTENSION_12M_PRICE}.`,
       },
       {
         q: "¿Cómo funciona el fotolibro?",
@@ -450,14 +452,14 @@ const EN: LandingContent = {
   },
   hero: {
     overline: `Photo & video · ${REGION_EN}`,
-    headline: "Real moments,",
-    headlineAccent: "told unhurried.",
+    headline: "We capture moments.",
+    headlineAccent: "We create memories.",
     subtitle:
       "We are a photography and videography studio in the Huauchinango and Necaxa region. We capture weddings, quinceañeras, events, portraits and families with a natural, careful and timeless look.",
     primaryCta: "Get a quote on WhatsApp",
     secondaryCta: "See services",
     images: [
-      { label: "Photo: Engagement session", ratio: "4:5", tone: "sand", photo: "hero-principal", alt: "Engagement session by veinticuatro studio" },
+      { label: "Photo: Engagement session", ratio: "2:3", tone: "sand", photo: "hero-principal", alt: "Engagement session by veinticuatro studio" },
       { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk", photo: "hero-2", alt: "Quinceañera portrait" },
       { label: "Photo: Engagement · detail", ratio: "3:2", tone: "sage", photo: "hero-3", alt: "Detail from an engagement session" },
     ],
@@ -465,9 +467,10 @@ const EN: LandingContent = {
   marquee: ["Engagement", "Quinceañeras", "Weddings", "Portraits", "Families", "Video"],
   showcase: {
     overline: "How we see",
-    title: "Every story has its own pace.",
+    title: "Every story has",
+    titleAccent: "its own pace.",
     text: "We watch first and shoot second: natural light, real gestures and the place as part of the story.",
-    image: { label: "Photo: Main scene", ratio: "16:9", tone: "ink", photo: "escena", alt: "Couple during their engagement session" },
+    image: { label: "Photo: Main scene", ratio: "3:2", tone: "ink", photo: "escena", alt: "Couple during their engagement session" },
   },
   services: {
     overline: "Services",
@@ -491,8 +494,8 @@ const EN: LandingContent = {
           "Coverage from makeup until the event ends.",
         ],
         price: EVENT_PRICE,
-        priceNote: "Photo and video",
-        image: { label: "Photo: Quinceañera · event", ratio: "16:9", tone: "dusk", photo: "servicio-eventos", alt: "Quinceañera event coverage" },
+        priceNote: `Photo and video · from the ceremony ${EVENT_FROM_CEREMONY_PRICE}`,
+        image: { label: "Photo: Quinceañera · event", ratio: "3:2", tone: "dusk", photo: "servicio-eventos", alt: "Quinceañera event coverage" },
       },
       {
         id: "retratos",
@@ -501,7 +504,7 @@ const EN: LandingContent = {
         description: "Individual, couple, family and pet sessions in natural or outdoor locations.",
         tags: ["Individual", "Couple", "Family", "With pets"],
         priceNote: "Quoted per session",
-        image: { label: "Photo: Engagement session", ratio: "4:5", tone: "sage", photo: "servicio-sesiones", alt: "Outdoor couple session" },
+        image: { label: "Photo: Engagement session", ratio: "2:3", tone: "sage", photo: "servicio-sesiones", alt: "Outdoor couple session" },
       },
     ],
   },
@@ -517,9 +520,9 @@ const EN: LandingContent = {
         title: "Engagement",
         text: "An unhurried session, in the places that tell their story.",
         placeholders: [
-          { label: "Photo: Engagement", ratio: "4:5", tone: "sand" },
+          { label: "Photo: Engagement", ratio: "2:3", tone: "sand" },
           { label: "Photo: Engagement", ratio: "3:2", tone: "stone" },
-          { label: "Photo: Engagement", ratio: "4:5", tone: "sage" },
+          { label: "Photo: Engagement", ratio: "2:3", tone: "sage" },
           { label: "Photo: Engagement", ratio: "3:2", tone: "sand" },
         ],
       },
@@ -529,9 +532,9 @@ const EN: LandingContent = {
         text: "The whole day: getting ready, the ceremony and the party.",
         placeholders: [
           { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk" },
-          { label: "Photo: Quinceañera", ratio: "4:5", tone: "ink" },
+          { label: "Photo: Quinceañera", ratio: "2:3", tone: "ink" },
           { label: "Photo: Quinceañera", ratio: "3:2", tone: "dusk" },
-          { label: "Photo: Quinceañera", ratio: "4:5", tone: "stone" },
+          { label: "Photo: Quinceañera", ratio: "2:3", tone: "stone" },
         ],
       },
     ],
@@ -551,12 +554,12 @@ const EN: LandingContent = {
         text: "Download the original files, one by one or the full package.",
       },
       {
-        title: "3 months of storage included",
+        title: "6 months of storage included",
         text: "Up to 20–25 GB in the cloud at no cost, so you can share and download at your own pace.",
       },
     ],
     extensions: [
-      { label: "Included", period: "3 months", price: "Free" },
+      { label: "Included", period: "6 months", price: "Free" },
       { label: "Extension", period: "+6 months", price: EXTENSION_6M_PRICE },
       { label: "Extension", period: "+1 year", price: EXTENSION_12M_PRICE },
     ],
@@ -611,8 +614,8 @@ const EN: LandingContent = {
       "We care about what really happens: the people, the light and the place. We aim for natural, timeless images of people, families and events.",
     ],
     people: [
-      { name: "Eli Haziel", role: "Photo & video", image: { label: "Portrait: Eli Haziel", ratio: "4:5", tone: "stone", photo: "eli", alt: "Portrait of Eli Haziel" } },
-      { name: "Alejandro", role: "Photo & video", image: { label: "Portrait: Alejandro", ratio: "4:5", tone: "sand", photo: "alejandro", alt: "Portrait of Alejandro" } },
+      { name: "Eli Haziel", role: "Photo & video", image: { label: "Portrait: Eli Haziel", ratio: "2:3", tone: "stone", photo: "eli", alt: "Portrait of Eli Haziel" } },
+      { name: "Alejandro", role: "Photo & video", image: { label: "Portrait: Alejandro", ratio: "2:3", tone: "sand", photo: "alejandro", alt: "Portrait of Alejandro" } },
     ],
   },
   faq: {
@@ -629,7 +632,7 @@ const EN: LandingContent = {
       },
       {
         q: "How long will my gallery be available?",
-        a: `Three months of storage are included for free (up to 20–25 GB). If you need more time, you can add 6 months for ${EXTENSION_6M_PRICE} or 1 year for ${EXTENSION_12M_PRICE}.`,
+        a: `Six months of storage are included for free (up to 20–25 GB). If you need more time, you can add 6 months for ${EXTENSION_6M_PRICE} or 1 year for ${EXTENSION_12M_PRICE}.`,
       },
       {
         q: "How does the photobook work?",

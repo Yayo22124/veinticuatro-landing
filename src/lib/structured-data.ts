@@ -25,6 +25,7 @@ export function buildLandingJsonLd(description: string) {
         name: STUDIO.name,
         alternateName: ["24 studio", "Veinticuatro Studio"],
         description,
+        slogan: "Capturamos momentos. Creamos recuerdos.",
         url: `${SITE_URL}/`,
         logo: { "@type": "ImageObject", url: logoUrl, width: OG_IMAGE.width, height: OG_IMAGE.height },
         image: logoUrl,
