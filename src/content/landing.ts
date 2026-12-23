@@ -58,8 +58,14 @@ const PRINT_SIZES = [
   { cm: "51 × 76 cm", inches: "20 × 30″", longEdge: 76, prices: { canvas: "$2,000", ingles: "$1,400", mariaLuisa: "$1,500" } },
 ] as const;
 
-/** Placeholder palette for the María Luisa mat; replace with the real colors. */
-const MAT_PALETTE = ["#F4F1EA", "#E6E0D4", "#CFC8BA", "#8F8A80", "#2B2A28"] as const;
+/** Reference colors for the María Luisa mat (the simulator on the landing). */
+const MAT_PALETTE = [
+  { hex: "#F4F1EA", es: "Marfil", en: "Ivory" },
+  { hex: "#E6E0D4", es: "Arena", en: "Sand" },
+  { hex: "#CFC8BA", es: "Lino", en: "Linen" },
+  { hex: "#8F8A80", es: "Topo", en: "Taupe" },
+  { hex: "#2B2A28", es: "Carbón", en: "Charcoal" },
+] as const;
 
 // --------------------------------------------------------------------- types
 
@@ -158,7 +164,7 @@ export interface LandingContent {
     sizes: PrintSize[];
     matPalette: { name: string; hex: string }[];
     matPaletteLabel: string;
-    matPaletteSoon: string;
+    matPaletteHint: string;
     sizeColumn: string;
     priceNote: string;
     cta: string;
@@ -360,9 +366,9 @@ const ES: LandingContent = {
       { id: "mariaLuisa", name: "Marco María Luisa", detail: "Personalizable", text: "Con passe-partout (María Luisa) alrededor de la foto; eliges el color." },
     ],
     sizes: PRINT_SIZES.map((size, i) => ({ ...size, name: ["Chico", "Mediano", "Grande"][i]! })),
-    matPalette: MAT_PALETTE.map((hex, i) => ({ name: `Color ${i + 1}`, hex })),
-    matPaletteLabel: "Paleta de colores para la María Luisa (por definir)",
-    matPaletteSoon: "Paleta de colores disponible próximamente.",
+    matPalette: MAT_PALETTE.map((color) => ({ name: color.es, hex: color.hex })),
+    matPaletteLabel: "Color de la María Luisa",
+    matPaletteHint: "Toca un color para ver cómo queda. Son tonos de referencia: confirmamos el color exacto al hacer tu pedido.",
     sizeColumn: "Medida",
     priceNote: `Precios en pesos mexicanos (MXN), proporción 3:2. Envío: ${SHIPPING_PRICE} por pedido.`,
     cta: "Pedir un cuadro",
@@ -600,9 +606,9 @@ const EN: LandingContent = {
       { id: "mariaLuisa", name: "Matted frame", detail: "Customizable", text: "With a passe-partout mat (“María Luisa”) around the photo; you choose the color." },
     ],
     sizes: PRINT_SIZES.map((size, i) => ({ ...size, name: ["Small", "Medium", "Large"][i]! })),
-    matPalette: MAT_PALETTE.map((hex, i) => ({ name: `Color ${i + 1}`, hex })),
-    matPaletteLabel: "Mat color palette (to be defined)",
-    matPaletteSoon: "Color palette coming soon.",
+    matPalette: MAT_PALETTE.map((color) => ({ name: color.en, hex: color.hex })),
+    matPaletteLabel: "Mat color",
+    matPaletteHint: "Tap a color to see how it looks. These are reference tones: we confirm the exact color when you order.",
     sizeColumn: "Size",
     priceNote: `Prices in Mexican pesos (MXN), 3:2 ratio. Shipping: ${SHIPPING_PRICE} per order.`,
     cta: "Order a print",

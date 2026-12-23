@@ -15,6 +15,7 @@ import { type FinishId, type LandingContent, type PlaceholderSpec, whatsappLink 
 import { landingSeries } from "@/content/landing-photos";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 import { LandingPhoto } from "./LandingPhoto";
+import { MatColorPicker } from "./MatColorPicker";
 import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene, Typewriter } from "./motion";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
 import { DISPLAY_FONT, MONO_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
@@ -720,9 +721,19 @@ const FRAME_STYLES: Record<FinishId, (content: ReactNode) => ReactNode> = {
   ingles: (content) => (
     <Box sx={{ p: { xs: "5px", sm: "8px" }, backgroundColor: "#2B2A28", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.45)" }}>{content}</Box>
   ),
+  // The mat color comes from --mat (MatColorPicker); the bevel keeps dark mats apart from the frame.
   mariaLuisa: (content) => (
-    <Box sx={{ p: { xs: "4px", sm: "6px" }, backgroundColor: "#2B2A28", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.45)" }}>
-      <Box sx={{ p: { xs: "8px", sm: "14px" }, backgroundColor: "#F4F1EA" }}>{content}</Box>
+    <Box sx={{ p: { xs: "4px", sm: "6px" }, backgroundColor: "#1A1918", boxShadow: "0 18px 40px -24px rgba(18,18,18,0.45)" }}>
+      <Box
+        sx={{
+          p: { xs: "8px", sm: "14px" },
+          backgroundColor: "var(--mat, #F4F1EA)",
+          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 1px 4px rgba(0,0,0,0.25)",
+          transition: "background-color 0.45s ease",
+        }}
+      >
+        <Box sx={{ boxShadow: "0 0 0 1px rgba(0,0,0,0.18)" }}>{content}</Box>
+      </Box>
     </Box>
   ),
 };
@@ -731,6 +742,18 @@ export function PrintsSection({ c }: SectionProps) {
   const { prints } = c;
   const maxEdge = Math.max(...prints.sizes.map((s) => s.longEdge));
   const tones = ["sage", "sand", "stone"] as const;
+  const finishCard = (finish: LandingContent["prints"]["finishes"][number], tone: PlaceholderSpec["tone"]) => (
+    <>
+      <Box sx={{ px: { xs: 4, sm: 1, md: 3 } }} aria-hidden>
+        {FRAME_STYLES[finish.id](
+          <LandingPhoto spec={{ ...prints.image, tone, alt: "" }} sizes="(min-width: 900px) 300px, 80vw" compact rounded={false} />,
+        )}
+      </Box>
+      <Typography component="h3" sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: "1.5rem" }}>{finish.name}</Typography>
+      <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{finish.detail}</Typography>
+      <Typography sx={{ mt: 1, color: "text.secondary", fontSize: "0.9375rem", lineHeight: 1.6 }}>{finish.text}</Typography>
+    </>
+  );
   return (
     <Box component="section" id="impresos" aria-label={c.sectionLabels.prints} sx={{ py: SECTION_PY, backgroundColor: "background.paper", borderTop: "1px solid", borderColor: "divider", scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
@@ -742,29 +765,12 @@ export function PrintsSection({ c }: SectionProps) {
         <Box sx={{ mt: { xs: 6, md: 8 }, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: { xs: 5, sm: 3, md: 5 } }}>
           {prints.finishes.map((finish, i) => (
             <Reveal key={finish.id} delay={i * 0.08}>
-              <Box sx={{ px: { xs: 4, sm: 1, md: 3 } }} aria-hidden>
-                {FRAME_STYLES[finish.id](
-                  <LandingPhoto spec={{ ...prints.image, tone: tones[i]!, alt: "" }} sizes="(min-width: 900px) 300px, 80vw" compact rounded={false} />,
-                )}
-              </Box>
-              <Typography component="h3" sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: "1.5rem" }}>{finish.name}</Typography>
-              <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{finish.detail}</Typography>
-              <Typography sx={{ mt: 1, color: "text.secondary", fontSize: "0.9375rem", lineHeight: 1.6 }}>{finish.text}</Typography>
-              {finish.id === "mariaLuisa" && (
-                <Box sx={{ mt: 2 }}>
-                  <Stack direction="row" spacing={1} aria-label={prints.matPaletteLabel}>
-                    {prints.matPalette.map((swatch) => (
-                      <Box
-                        key={swatch.name}
-                        title={swatch.name}
-                        sx={{ width: 24, height: 24, borderRadius: "50%", backgroundColor: swatch.hex, border: "1px solid", borderColor: "divider" }}
-                      />
-                    ))}
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1 }}>
-                    {prints.matPaletteSoon}
-                  </Typography>
-                </Box>
+              {finish.id === "mariaLuisa" ? (
+                <MatColorPicker palette={prints.matPalette} label={prints.matPaletteLabel} hint={prints.matPaletteHint}>
+                  {finishCard(finish, tones[i]!)}
+                </MatColorPicker>
+              ) : (
+                finishCard(finish, tones[i]!)
               )}
             </Reveal>
           ))}
