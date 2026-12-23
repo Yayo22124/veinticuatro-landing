@@ -30,7 +30,6 @@ export const esMessages = {
   "gallery.viewGallery": "Ver galería",
   "gallery.photosCount": "{count} fotografías",
   "gallery.videosCount": "{count} videos",
-  "gallery.logout": "Cerrar sesión",
   "gallery.downloadZip": "Descargar ZIP",
   "gallery.downloadingZip": "Preparando ZIP...",
   "gallery.share": "Compartir",

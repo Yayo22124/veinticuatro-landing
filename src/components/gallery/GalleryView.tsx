@@ -1,23 +1,19 @@
 "use client";
 
 import FolderZipOutlinedIcon from "@mui/icons-material/FolderZipOutlined";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Container from "@mui/material/Container";
-import IconButton from "@mui/material/IconButton";
 import Paper from "@mui/material/Paper";
 import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import {
-  logoutGalleryAction,
   requestDownloadUrlAction,
 } from "@/app/gallery/[slug]/actions";
 import { PreferenceControls } from "@/components/PreferenceControls";
@@ -29,7 +25,6 @@ import { GalleryVideosSection } from "@/components/gallery/GalleryVideosSection"
 import { formatBytes, formatGalleryTitle } from "@/lib/format";
 import { trackGalleryView } from "@/lib/tracking";
 import type { GalleryContents } from "@/lib/r2-service";
-import { OUTLINED_ICON_BUTTON_SX } from "@/theme/styles";
 
 interface GalleryViewProps {
   contents: GalleryContents;
@@ -48,7 +43,6 @@ export function GalleryView({ contents }: GalleryViewProps) {
     null,
   );
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState>({
     open: false,
     severity: "info",
@@ -114,12 +108,6 @@ export function GalleryView({ contents }: GalleryViewProps) {
     },
     [contents.slug, downloadingKey, notify, router],
   );
-
-  const handleLogout = useCallback(async () => {
-    setIsLoggingOut(true);
-    await logoutGalleryAction(contents.slug);
-    router.refresh();
-  }, [contents.slug, router]);
 
   const formattedTitle = formatGalleryTitle(contents.slug);
   const zipPackage = contents.zipPackage;
@@ -237,19 +225,6 @@ export function GalleryView({ contents }: GalleryViewProps) {
 
               <PreferenceControls />
 
-              <Tooltip title={intl.formatMessage({ id: "gallery.logout" })}>
-                <span>
-                  <IconButton
-                    size="small"
-                    disabled={isLoggingOut}
-                    onClick={handleLogout}
-                    aria-label={intl.formatMessage({ id: "gallery.logout" })}
-                    sx={OUTLINED_ICON_BUTTON_SX}
-                  >
-                    <LockOutlinedIcon fontSize="small" />
-                  </IconButton>
-                </span>
-              </Tooltip>
             </Stack>
           </Stack>
 

@@ -31,7 +31,6 @@ export const enMessages: Messages = {
   "gallery.viewGallery": "View gallery",
   "gallery.photosCount": "{count} photos",
   "gallery.videosCount": "{count} videos",
-  "gallery.logout": "Lock gallery",
   "gallery.downloadZip": "Download ZIP",
   "gallery.downloadingZip": "Preparing ZIP...",
   "gallery.share": "Share",

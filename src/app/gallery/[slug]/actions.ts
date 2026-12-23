@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import {
-  clearGallerySession,
   isGalleryAuthenticated,
   verifyGalleryPinAndSetSession,
 } from "@/lib/auth";
@@ -81,9 +80,4 @@ export async function requestDownloadUrlAction(
   } catch {
     return { ok: false, errorCode: "unexpected" };
   }
-}
-
-export async function logoutGalleryAction(slug: string): Promise<void> {
-  await clearGallerySession(slug);
-  revalidatePath(`/gallery/${slug}`);
 }
