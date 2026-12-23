@@ -41,6 +41,7 @@ export function buildLandingJsonLd(description: string) {
         areaServed: [
           { "@type": "City", name: "Huauchinango" },
           { "@type": "Place", name: "Necaxa" },
+          { "@type": "City", name: "Xicotepec de Juárez" },
           { "@type": "State", name: "Puebla" },
         ],
         founder: STUDIO.team.map((name) => ({ "@type": "Person", name })),
@@ -72,7 +73,7 @@ export function buildLandingJsonLd(description: string) {
                 "@type": "Service",
                 name: service.title,
                 description: [service.description, ...(service.includes ?? [])].join(" "),
-                areaServed: "Huauchinango y Necaxa, Puebla",
+                areaServed: "Huauchinango, Necaxa, Xicotepec y alrededores, Puebla",
               },
             })),
             {

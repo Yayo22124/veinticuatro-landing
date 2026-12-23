@@ -186,7 +186,7 @@ export interface LandingContent {
 
 // ------------------------------------------------------------------- español
 
-const REGION_ES = "Huauchinango y Necaxa, Puebla";
+const REGION_ES = "Huauchinango, Necaxa, Xicotepec y alrededores, Puebla";
 
 const ES: LandingContent = {
   region: REGION_ES,
@@ -212,7 +212,7 @@ const ES: LandingContent = {
     headline: "Capturamos momentos.",
     headlineAccent: "Creamos recuerdos.",
     subtitle:
-      "Somos un estudio de fotografía y videografía en la región de Huauchinango y Necaxa. Capturamos bodas, XV años, eventos, retratos y familias con una estética natural, cuidada y atemporal.",
+      "Somos un estudio de fotografía y videografía en Huauchinango, Necaxa, Xicotepec y sus alrededores. Capturamos bodas, XV años, eventos, retratos y familias con una estética natural, cuidada y atemporal.",
     primaryCta: "Cotizar por WhatsApp",
     secondaryCta: "Ver servicios",
     images: [
@@ -368,7 +368,7 @@ const ES: LandingContent = {
     overline: "Nosotros",
     title: "Dos miradas, un mismo cuidado.",
     paragraphs: [
-      "veinticuatro studio es un estudio de fotografía y videografía en la región de Huauchinango y Necaxa, Puebla, co-operado por Eli Haziel y Alejandro.",
+      "veinticuatro studio es un estudio de fotografía y videografía en Huauchinango, Necaxa, Xicotepec y sus alrededores, en Puebla, co-operado por Eli Haziel y Alejandro.",
       "Nos interesa lo que de verdad pasa: la gente, la luz y el lugar. Buscamos imágenes naturales y atemporales para personas, familias y eventos.",
     ],
     people: [
@@ -426,7 +426,7 @@ const ES: LandingContent = {
 
 // ------------------------------------------------------------------- english
 
-const REGION_EN = "Huauchinango & Necaxa, Puebla";
+const REGION_EN = "Huauchinango, Necaxa, Xicotepec & nearby, Puebla";
 
 const EN: LandingContent = {
   region: REGION_EN,
@@ -452,7 +452,7 @@ const EN: LandingContent = {
     headline: "We capture moments.",
     headlineAccent: "We create memories.",
     subtitle:
-      "We are a photography and videography studio in the Huauchinango and Necaxa region. We capture weddings, quinceañeras, events, portraits and families with a natural, careful and timeless look.",
+      "We are a photography and videography studio serving Huauchinango, Necaxa, Xicotepec and nearby towns. We capture weddings, quinceañeras, events, portraits and families with a natural, careful and timeless look.",
     primaryCta: "Get a quote on WhatsApp",
     secondaryCta: "See services",
     images: [
@@ -607,7 +607,7 @@ const EN: LandingContent = {
     overline: "About",
     title: "Two points of view, the same care.",
     paragraphs: [
-      "veinticuatro studio is a photography and videography studio in the Huauchinango and Necaxa region of Puebla, co-run by Eli Haziel and Alejandro.",
+      "veinticuatro studio is a photography and videography studio serving Huauchinango, Necaxa, Xicotepec and nearby towns in Puebla, co-run by Eli Haziel and Alejandro.",
       "We care about what really happens: the people, the light and the place. We aim for natural, timeless images of people, families and events.",
     ],
     people: [

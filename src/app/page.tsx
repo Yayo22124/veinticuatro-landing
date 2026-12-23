@@ -41,8 +41,8 @@ const mono = IBM_Plex_Mono({
 // ≤ 60 chars title / ≤ 160 chars description (Google truncation limits).
 const TITLE = "Fotógrafo y videógrafo en Huauchinango | veinticuatro studio";
 const DESCRIPTION =
-  "Fotografía y video en Huauchinango y Necaxa, Puebla: bodas, XV años y eventos desde $4,500 MXN, retratos, fotolibros y cuadros. Galería privada en línea.";
-const SOCIAL_TITLE = "veinticuatro studio — Fotografía y video en Huauchinango y Necaxa";
+  "Fotografía y video en Huauchinango, Necaxa y Xicotepec, Puebla: bodas, XV años y eventos desde $4,500 MXN, retratos, fotolibros y cuadros. Galería en línea.";
+const SOCIAL_TITLE = "veinticuatro studio — Fotografía y video en Huauchinango, Necaxa y Xicotepec";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -53,6 +53,8 @@ export const metadata: Metadata = {
     "fotografía Huauchinango",
     "videógrafo Huauchinango",
     "fotógrafo Necaxa",
+    "fotógrafo Xicotepec",
+    "fotografía Xicotepec de Juárez",
     "fotógrafo de bodas Puebla",
     "fotografía XV años Huauchinango",
     "sesión de fotos familiar",
