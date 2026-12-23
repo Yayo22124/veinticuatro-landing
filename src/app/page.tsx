@@ -1,6 +1,6 @@
 import Box from "@mui/material/Box";
 import type { Metadata } from "next";
-import { Fraunces } from "next/font/google";
+import { Fraunces, IBM_Plex_Mono } from "next/font/google";
 import { StudioFooter } from "@/components/StudioFooter";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import "@/components/landing/landing.css";
@@ -28,6 +28,14 @@ const display = Fraunces({
   style: ["normal", "italic"],
   display: "swap",
   variable: "--font-display",
+});
+
+// Typewriter-style kickers.
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-mono",
 });
 
 // ≤ 60 chars title / ≤ 160 chars description (Google truncation limits).
@@ -94,7 +102,7 @@ const JSON_LD = buildLandingJsonLd(DESCRIPTION);
 export default async function HomePage() {
   const c = getLandingContent(await getRequestLocale());
   return (
-    <Box className={display.variable} sx={{ minHeight: "100dvh", backgroundColor: "background.default" }}>
+    <Box className={`${display.variable} ${mono.variable}`} sx={{ minHeight: "100dvh", backgroundColor: "background.default" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <LandingNavbar nav={c.nav} quoteLink={c.quoteLink} />
       <Box component="main">

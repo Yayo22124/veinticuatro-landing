@@ -1,13 +1,16 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ReactNode } from "react";
+import { Typewriter } from "./motion";
 
 export const DISPLAY_FONT = "var(--font-display), Georgia, 'Times New Roman', serif";
+export const MONO_FONT = "var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
 export const OVERLINE_SX = {
   display: "block",
+  fontFamily: MONO_FONT,
   fontSize: "0.6875rem",
-  letterSpacing: "0.24em",
+  letterSpacing: "0.16em",
   textTransform: "uppercase",
   color: "text.secondary",
 } as const;
@@ -23,8 +26,8 @@ interface SectionHeadingProps {
 export function SectionHeading({ overline, title, intro, align = "left", invert = false }: SectionHeadingProps) {
   return (
     <Box sx={{ textAlign: align, maxWidth: align === "center" ? 720 : 640, mx: align === "center" ? "auto" : 0 }}>
-      <Typography component="span" sx={{ ...OVERLINE_SX, color: invert ? "rgba(245,245,245,0.6)" : OVERLINE_SX.color }}>
-        {overline}
+      <Typography component="span" sx={{ ...OVERLINE_SX, color: invert ? "#D9A184" : "var(--landing-accent)" }}>
+        <Typewriter text={overline} />
       </Typography>
       <Typography
         component="h2"

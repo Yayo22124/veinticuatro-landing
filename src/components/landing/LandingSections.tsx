@@ -10,14 +10,14 @@ import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { type FinishId, type LandingContent, type PlaceholderSpec, whatsappLink } from "@/content/landing";
 import { landingSeries } from "@/content/landing-photos";
 import { STUDIO_SOCIAL_LINKS } from "@/lib/studio";
 import { LandingPhoto } from "./LandingPhoto";
-import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene } from "./motion";
+import { HorizontalGallery, MOTION_OK, Reveal, ScrollScene, Typewriter } from "./motion";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
-import { DISPLAY_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
+import { DISPLAY_FONT, MONO_FONT, OVERLINE_SX, SectionHeading } from "./SectionHeading";
 
 const SECTION_PY = { xs: 9, md: 14 };
 
@@ -63,8 +63,8 @@ export function HeroSection({ c }: SectionProps) {
       <Container maxWidth="lg">
         {/* The keyword-rich kicker is the page's single <h1> (SEO); the big
             headline below is presentational. */}
-        <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, fontWeight: 400, lineHeight: 1.6, ...enter(0) }}>
-          {c.hero.overline}
+        <Typography id="hero-title" component="h1" sx={{ ...OVERLINE_SX, color: "var(--landing-accent)", fontWeight: 400, lineHeight: 1.6 }}>
+          <Typewriter text={c.hero.overline} speed={35} />
         </Typography>
         <Typography
           component="p"
@@ -79,8 +79,9 @@ export function HeroSection({ c }: SectionProps) {
           }}
         >
           <RisingWords text={c.hero.headline} delay={0.1} />
-          <Box component="span" sx={{ color: "text.secondary" }}>
-            <RisingWords text={c.hero.headlineAccent} delay={0.1 + headlineWords * 0.07} italic />
+          {/* The studio's line: its second half is typed in italics. */}
+          <Box component="span" sx={{ display: "block", fontStyle: "italic", color: "var(--landing-accent)" }}>
+            <Typewriter text={c.hero.headlineAccent} delay={0.5 + headlineWords * 0.07} speed={70} keepCaret />
           </Box>
         </Typography>
 
@@ -146,35 +147,127 @@ export function HeroSection({ c }: SectionProps) {
 
 // ------------------------------------------------------------------ marquee
 
-const slide = "landing-slide";
+type MarqueeStyle = "serif" | "italic" | "outline";
+const MARQUEE_STYLES: MarqueeStyle[] = ["serif", "italic", "outline"];
 
+const MARQUEE_WORD_SX: Record<MarqueeStyle, object> = {
+  serif: {},
+  italic: { fontStyle: "italic", color: "var(--landing-accent)" },
+  outline: {},
+};
+
+/** Two ticker bands, like the logo strips on brand sites. */
 export function MarqueeBand({ c }: SectionProps) {
-  const row = (hidden: boolean) => (
+  // Each half of a track repeats the words twice so it is always wider than
+  // the screen; the track slides by half its width to loop seamlessly.
+  const words = [...c.marquee, ...c.marquee];
+  const big = (hidden: boolean) => (
     <Stack direction="row" aria-hidden={hidden || undefined} sx={{ flexShrink: 0, alignItems: "center" }}>
-      {c.marquee.map((word) => (
-        <Stack key={word} direction="row" sx={{ alignItems: "center" }}>
-          <Typography component="span" sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "2.25rem", md: "4rem" }, lineHeight: 1.2, px: { xs: 2.5, md: 4 }, whiteSpace: "nowrap" }}>
-            {word}
-          </Typography>
-          <Box component="span" sx={{ width: 10, height: 10, borderRadius: "50%", border: "1px solid", borderColor: "text.secondary" }} />
-        </Stack>
+      {words.map((word, i) => {
+        const style = MARQUEE_STYLES[i % MARQUEE_STYLES.length]!;
+        return (
+          <Stack key={`${word}-${i}`} direction="row" sx={{ alignItems: "center" }}>
+            <Typography
+              component="span"
+              className={style === "outline" ? "landing-marquee-outline" : undefined}
+              sx={{
+                fontFamily: DISPLAY_FONT,
+                fontSize: { xs: "2.5rem", md: "4.5rem" },
+                lineHeight: 1.15,
+                letterSpacing: "-0.02em",
+                px: { xs: 2.5, md: 4 },
+                whiteSpace: "nowrap",
+                ...MARQUEE_WORD_SX[style],
+              }}
+            >
+              {word}
+            </Typography>
+            <Box component="span" aria-hidden sx={{ color: "var(--landing-accent)", fontSize: { xs: "1rem", md: "1.5rem" } }}>
+              ✦
+            </Box>
+          </Stack>
+        );
+      })}
+    </Stack>
+  );
+  const small = (hidden: boolean) => (
+    <Stack direction="row" aria-hidden={hidden || undefined} sx={{ flexShrink: 0, alignItems: "center" }}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <Typography
+          key={i}
+          component="span"
+          sx={{ fontFamily: MONO_FONT, fontSize: { xs: "0.75rem", md: "0.8125rem" }, letterSpacing: "0.2em", textTransform: "uppercase", color: "text.secondary", px: 3, whiteSpace: "nowrap" }}
+        >
+          {c.hero.headline} {c.hero.headlineAccent} <Box component="span" sx={{ color: "var(--landing-accent)", pl: 3 }}>●</Box>
+        </Typography>
       ))}
     </Stack>
   );
   return (
-    <Box sx={{ borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", py: { xs: 2, md: 3 }, overflow: "hidden" }}>
-      <Stack
-        direction="row"
-        sx={{ width: "max-content", [MOTION_OK]: { animation: `${slide} 38s linear infinite` }, "&:hover": { animationPlayState: "paused" } }}
-      >
-        {row(false)}
-        {row(true)}
-      </Stack>
+    <Box sx={{ borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider", py: { xs: 2, md: 3 } }}>
+      <Box className="landing-marquee">
+        <Box className="landing-marquee-track" style={{ "--marquee-duration": "45s" } as CSSProperties}>
+          {big(false)}
+          {big(true)}
+        </Box>
+      </Box>
+      <Box className="landing-marquee" sx={{ mt: { xs: 1, md: 1.5 } }} aria-hidden>
+        <Box className="landing-marquee-track" data-reverse="true" style={{ "--marquee-duration": "60s" } as CSSProperties}>
+          {small(false)}
+          {small(true)}
+        </Box>
+      </Box>
     </Box>
   );
 }
 
 // ----------------------------------------------------------------- showcase
+
+/**
+ * Text typed by the scroll: letter i shows once var(--t) × n passes i (CSS in
+ * landing.css). Words never break; screen readers get the plain text.
+ */
+function ScrollTyped({ text, accent }: { text: string; accent?: string }) {
+  const parts = [
+    ...text.split(" ").map((w) => ({ w, accent: false })),
+    ...(accent ? accent.split(" ").map((w) => ({ w, accent: true })) : []),
+  ];
+  const n = parts.reduce((sum, p) => sum + p.w.length + 1, 0);
+  let i = 0;
+  return (
+    <>
+      <Box component="span" sx={visuallyHidden}>{accent ? `${text} ${accent}` : text}</Box>
+      <Box component="span" aria-hidden className="landing-scroll-type" style={{ "--n": n } as CSSProperties}>
+        {parts.map((part, k) => (
+          <Box
+            key={k}
+            component="span"
+            sx={{
+              display: "inline-block",
+              whiteSpace: "pre",
+              ...(part.accent && { fontStyle: "italic", color: "#E7B597" }),
+            }}
+          >
+            {[...`${part.w} `].map((ch, j) => (
+              <span key={j} style={{ "--i": i++ } as CSSProperties}>
+                {ch}
+              </span>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    </>
+  );
+}
+
+const visuallyHidden = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+} as const;
 
 /**
  * Sticky stage: the photo starts as a framed card and opens to full screen as
@@ -189,15 +282,14 @@ export function ShowcaseSection({ c }: SectionProps) {
       aria-label={c.sectionLabels.showcase}
       sx={{
         position: "relative",
-        // e: how open the frame is (0 → 1 over the first 55 % of the scroll).
-        "--e": "clamp(0, calc(var(--p) / 0.55), 1)",
-        // t: statement fade (after the photo is open).
-        "--t": "clamp(0, calc((var(--p) - 0.5) / 0.3), 1)",
+        // e: how open the frame is (0 → 1 over the first 40 % of the scroll).
+        "--e": "clamp(0, calc(var(--p) / 0.4), 1)",
+        // t: the statement types in while the photo finishes opening.
+        "--t": "clamp(0, calc((var(--p) - 0.3) / 0.45), 1)",
         "--ix": { xs: "6%", md: "22%" },
         "--iy": { xs: "16%", md: "14%" },
-        height: { xs: "230vh", md: "260vh" },
       }}
-      // Reduced motion is handled in landing.css (.landing-showcase).
+      // Height (and reduced motion) live in landing.css (.landing-showcase).
       className="landing-showcase"
     >
       {/* Sticky in every mode: with reduced motion the section is only one screen tall, so it never sticks. */}
@@ -247,14 +339,22 @@ export function ShowcaseSection({ c }: SectionProps) {
             right: 0,
             bottom: { xs: 48, md: 72 },
             color: "#F5F5F5",
-            opacity: "var(--t)",
-            transform: "translate3d(0, calc((1 - var(--t)) * 40px), 0)",
           }}
         >
           <Typography component="h2" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.25rem", sm: "3.5rem", md: "4.75rem" }, lineHeight: 1.02, letterSpacing: "-0.03em", maxWidth: 900 }}>
-            {showcase.title}
+            <ScrollTyped text={showcase.title} accent={showcase.titleAccent} />
           </Typography>
-          <Typography sx={{ mt: 2, maxWidth: 520, color: "rgba(245,245,245,0.8)", fontSize: { md: "1.125rem" }, lineHeight: 1.6 }}>
+          <Typography
+            sx={{
+              mt: 2,
+              maxWidth: 520,
+              color: "rgba(245,245,245,0.8)",
+              fontSize: { md: "1.125rem" },
+              lineHeight: 1.6,
+              opacity: "clamp(0, calc(var(--t) * 3 - 2), 1)",
+              transform: "translate3d(0, calc((1 - var(--t)) * 24px), 0)",
+            }}
+          >
             {showcase.text}
           </Typography>
         </Container>
@@ -445,13 +545,13 @@ export function PortfolioSection({ c }: SectionProps) {
               <Container maxWidth="lg">
                 <Stack direction="row" sx={{ alignItems: "flex-end", justifyContent: "space-between", gap: 3 }}>
                   <Box>
-                    <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.5rem", md: "4rem" }, lineHeight: 1, letterSpacing: "-0.03em" }}>
-                      {collection.title}
+                    <Typography component="h3" sx={{ fontFamily: DISPLAY_FONT, fontWeight: 400, fontStyle: "italic", fontSize: { xs: "2.5rem", md: "4rem" }, lineHeight: 1, letterSpacing: "-0.03em" }}>
+                      <Typewriter text={collection.title} speed={80} />
                     </Typography>
                     <Typography sx={{ mt: 1.5, color: "text.secondary", maxWidth: 440 }}>{collection.text}</Typography>
                   </Box>
                   <Stack sx={{ alignItems: "flex-end", flexShrink: 0 }}>
-                    <Typography sx={{ fontFamily: DISPLAY_FONT, fontSize: { xs: "1.25rem", md: "1.5rem" } }}>
+                    <Typography sx={{ fontFamily: MONO_FONT, fontSize: { xs: "1.25rem", md: "1.5rem" }, color: "var(--landing-accent)" }}>
                       {String(count).padStart(2, "0")}
                     </Typography>
                     <Typography sx={{ ...OVERLINE_SX, mt: 0.5 }}>{portfolio.scrollHint} →</Typography>
@@ -849,10 +949,10 @@ export function ContactSection({ c }: SectionProps) {
           }}
         >
           <Typography component="span" sx={{ ...OVERLINE_SX, color: "var(--contact-accent)" }}>
-            {c.region}
+            {c.hero.headline} {c.hero.headlineAccent} · {c.region}
           </Typography>
           <Typography component="h2" sx={{ mt: 2, fontFamily: DISPLAY_FONT, fontWeight: 400, fontSize: { xs: "2.25rem", sm: "3rem", md: "3.5rem" }, lineHeight: 1.05, letterSpacing: "-0.02em" }}>
-            {c.contact.title}
+            <Typewriter text={c.contact.title} speed={45} keepCaret />
           </Typography>
           <Typography sx={{ mt: 2, mx: "auto", maxWidth: 520, color: "var(--contact-muted)", lineHeight: 1.65 }}>
             {c.contact.text}

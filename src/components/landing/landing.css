@@ -16,10 +16,86 @@
   to { transform: translate3d(-50%, 0, 0); }
 }
 
+
+/* ------------------------------------------------------------ accents */
+:root {
+  --landing-accent: #9a5b3f;
+  --landing-accent-soft: #c58a6b;
+}
+.dark {
+  --landing-accent: #dba383;
+  --landing-accent-soft: #a8765c;
+}
+
+/* ------------------------------------------------------------ marquee */
+/* Logo-ticker style band: each track holds the words twice and slides by
+   half its width, so the loop is seamless. */
+.landing-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.landing-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: landing-slide var(--marquee-duration, 40s) linear infinite;
+  will-change: transform;
+}
+.landing-marquee-track[data-reverse="true"] {
+  animation-direction: reverse;
+}
+.landing-marquee:hover .landing-marquee-track {
+  animation-play-state: paused;
+}
+.landing-marquee-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px currentColor;
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .landing-marquee-outline { color: inherit; }
+}
+/* With "reduce motion" the band drifts very slowly instead of racing. */
+@media (prefers-reduced-motion: reduce) {
+  .landing-marquee-track { animation-duration: 240s; }
+}
+
+/* --------------------------------------------------------- typewriter */
+.landing-tw-caret {
+  display: inline-block;
+  width: 0;
+  height: 0.9em;
+  margin-right: -2px;
+  border-right: 2px solid currentColor;
+  vertical-align: -0.08em;
+  animation: landing-caret 1s steps(1) infinite;
+}
+.landing-tw:not([data-done="true"]) .landing-tw-caret {
+  animation: none;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .landing-tw-rest { opacity: 0; }
+}
+@keyframes landing-caret {
+  50% { opacity: 0; }
+}
+
+/* Scroll-typed text: each letter appears as --t (0 → 1) grows. */
+.landing-scroll-type > span > span {
+  opacity: clamp(0, calc(var(--t, 1) * var(--n) - var(--i)), 1);
+}
+
+/* -------------------------------------------------- showcase (scroll) */
+.landing-showcase {
+  height: 175vh;
+}
+@media (min-width: 900px) {
+  .landing-showcase { height: 190vh; }
+}
+
 /* Without motion the showcase is one screen with the photo already open. */
 @media (prefers-reduced-motion: reduce) {
   .landing-showcase {
-    height: auto !important;
+    height: auto;
     --e: 1 !important;
     --t: 1 !important;
   }

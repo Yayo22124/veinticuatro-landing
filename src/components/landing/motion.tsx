@@ -213,3 +213,62 @@ export function HorizontalGallery({ header, children, label }: HorizontalGallery
     </Box>
   );
 }
+
+// ---------------------------------------------------------------- Typewriter
+
+interface TypewriterProps {
+  text: string;
+  /** Seconds before typing starts, once visible. */
+  delay?: number;
+  /** Milliseconds per character. */
+  speed?: number;
+  /** Keep the caret blinking after typing ends. */
+  keepCaret?: boolean;
+  className?: string;
+}
+
+/**
+ * Types its text once it scrolls into view. The whole text is always in the
+ * DOM (SEO, screen readers): the untyped rest is only made transparent, so the
+ * layout never jumps. Without JS or with "reduce motion" it shows at once.
+ */
+export function Typewriter({ text, delay = 0, speed = 55, keepCaret = false, className }: TypewriterProps) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [count, setCount] = useState(0);
+  const done = count >= text.length;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const typeFrom = (n: number) => {
+      setCount(n);
+      if (n < text.length) timer = setTimeout(() => typeFrom(n + 1), speed);
+    };
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      timer = setTimeout(() => setCount(text.length), 0);
+      return () => clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        observer.disconnect();
+        timer = setTimeout(() => typeFrom(1), delay * 1000);
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, [text, delay, speed]);
+
+  return (
+    <span ref={ref} className={["landing-tw", className].filter(Boolean).join(" ")} data-done={done ? "true" : undefined}>
+      {text.slice(0, count)}
+      {(!done || keepCaret) && <span className="landing-tw-caret" aria-hidden="true" />}
+      <span className="landing-tw-rest">{text.slice(count)}</span>
+    </span>
+  );
+}
