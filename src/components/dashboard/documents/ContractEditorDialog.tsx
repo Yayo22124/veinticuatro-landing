@@ -379,6 +379,17 @@ export function ContractEditorDialog({
                   ))}
                 </Box>
               )}
+              <Box sx={{ width: 220 }}>
+                <MoneyField
+                  label={t("dash.contract.editor.shipping")}
+                  cents={terms.shippingCents}
+                  optional
+                  onChange={(shippingCents) => update({ shippingCents })}
+                />
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+                  {t("dash.contract.editor.shippingHint")}
+                </Typography>
+              </Box>
               <TextField
                 label={t("dash.contract.editor.productDelivery")}
                 size="small"

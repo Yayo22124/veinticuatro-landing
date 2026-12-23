@@ -47,6 +47,8 @@ const EVENT_FROM_CEREMONY_PRICE = "$4,000 MXN";
 const PHOTOBOOK_PRICE = "$2,200 MXN";
 const EXTENSION_6M_PRICE = "$150 MXN";
 const EXTENSION_12M_PRICE = "$250 MXN";
+/** Shipping of physical products (photobook, prints), once per order; same as the contract. */
+export const SHIPPING_PRICE = "$200 MXN";
 
 export type FinishId = "canvas" | "ingles" | "mariaLuisa";
 
@@ -138,6 +140,8 @@ export interface LandingContent {
     overline: string;
     title: string;
     price: string;
+    /** Shipping cost, shown next to the price. */
+    shipping: string;
     intro: string;
     specs: { label: string; value: string }[];
     stepsTitle: string;
@@ -328,6 +332,7 @@ const ES: LandingContent = {
     overline: "Fotolibro",
     title: "Fotolibro",
     price: PHOTOBOOK_PRICE,
+    shipping: `+ ${SHIPPING_PRICE} de envío por pedido`,
     intro: "Tu evento en un libro para tener en las manos: diseño cuidado e impresión fotográfica de alta calidad.",
     specs: [
       { label: "Medida", value: "25 × 51 cm" },
@@ -359,7 +364,7 @@ const ES: LandingContent = {
     matPaletteLabel: "Paleta de colores para la María Luisa (por definir)",
     matPaletteSoon: "Paleta de colores disponible próximamente.",
     sizeColumn: "Medida",
-    priceNote: "Precios en pesos mexicanos (MXN), proporción 3:2.",
+    priceNote: `Precios en pesos mexicanos (MXN), proporción 3:2. Envío: ${SHIPPING_PRICE} por pedido.`,
     cta: "Pedir un cuadro",
     ctaMessage: "Hola, me interesa un cuadro impreso. ¿Me pueden dar informes?",
     image: { label: "Preview 3:2", ratio: "3:2", tone: "sand", photo: "cuadro", alt: "Fotografía de ejemplo para cuadro" },
@@ -394,11 +399,11 @@ const ES: LandingContent = {
       },
       {
         q: "¿Cómo funciona el fotolibro?",
-        a: `El fotolibro cuesta ${PHOTOBOOK_PRICE}: 25 × 51 cm, 20 páginas y hasta 60 fotografías, con pasta dura y lomo pro-piel. Te mostramos el diseño para aprobarlo y, tras el pedido, lo entregamos en persona de 2 semanas a máximo 1 mes después de la entrega de tus fotos digitales.`,
+        a: `El fotolibro cuesta ${PHOTOBOOK_PRICE}: 25 × 51 cm, 20 páginas y hasta 60 fotografías, con pasta dura y lomo pro-piel, más ${SHIPPING_PRICE} de envío por pedido. Te mostramos el diseño para aprobarlo y, tras el pedido, lo entregamos en persona de 2 semanas a máximo 1 mes después de la entrega de tus fotos digitales.`,
       },
       {
         q: "¿Qué cuadros puedo pedir?",
-        a: "Tres medidas (chico 30 × 45, mediano 41 × 61 y grande 51 × 76 cm) en canvas con bastidor oculto, marco inglés o marco María Luisa con el color que elijas.",
+        a: `Tres medidas (chico 30 × 45, mediano 41 × 61 y grande 51 × 76 cm) en canvas con bastidor oculto, marco inglés o marco María Luisa con el color que elijas. El envío cuesta ${SHIPPING_PRICE} por pedido.`,
       },
       {
         q: "¿Cómo aparto una fecha?",
@@ -567,6 +572,7 @@ const EN: LandingContent = {
     overline: "Photobook",
     title: "Photobook",
     price: PHOTOBOOK_PRICE,
+    shipping: `+ ${SHIPPING_PRICE} shipping per order`,
     intro: "Your event in a book you can hold: careful design and high-quality photographic printing.",
     specs: [
       { label: "Size", value: "25 × 51 cm" },
@@ -598,7 +604,7 @@ const EN: LandingContent = {
     matPaletteLabel: "Mat color palette (to be defined)",
     matPaletteSoon: "Color palette coming soon.",
     sizeColumn: "Size",
-    priceNote: "Prices in Mexican pesos (MXN), 3:2 ratio.",
+    priceNote: `Prices in Mexican pesos (MXN), 3:2 ratio. Shipping: ${SHIPPING_PRICE} per order.`,
     cta: "Order a print",
     ctaMessage: "Hi, I'm interested in a framed print. Could you send me details?",
     image: { label: "Preview 3:2", ratio: "3:2", tone: "sand", photo: "cuadro", alt: "Sample photo for a framed print" },
@@ -633,11 +639,11 @@ const EN: LandingContent = {
       },
       {
         q: "How does the photobook work?",
-        a: `The photobook costs ${PHOTOBOOK_PRICE}: 25 × 51 cm, 20 pages and up to 60 photos, hardcover with a faux-leather spine. We show you the design for approval and, once ordered, hand it to you in person 2 weeks to 1 month at most after your digital photos are delivered.`,
+        a: `The photobook costs ${PHOTOBOOK_PRICE}: 25 × 51 cm, 20 pages and up to 60 photos, hardcover with a faux-leather spine, plus ${SHIPPING_PRICE} shipping per order. We show you the design for approval and, once ordered, hand it to you in person 2 weeks to 1 month at most after your digital photos are delivered.`,
       },
       {
         q: "Which prints can I order?",
-        a: "Three sizes (small 30 × 45, medium 41 × 61 and large 51 × 76 cm) as canvas on a hidden stretcher, with a classic frame, or with a matted frame in the color you choose.",
+        a: `Three sizes (small 30 × 45, medium 41 × 61 and large 51 × 76 cm) as canvas on a hidden stretcher, with a classic frame, or with a matted frame in the color you choose. Shipping is ${SHIPPING_PRICE} per order.`,
       },
       {
         q: "How do I book a date?",

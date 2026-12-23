@@ -59,6 +59,8 @@ export interface ContractTerms {
   photobook: { offered: boolean; priceCents: number; description: string };
   prints: { offered: boolean; prices: Record<PrintSize, Record<PrintFinish, number>> };
   productDelivery: string;
+  /** Shipping once per order of physical products; null = none (older contracts). */
+  shippingCents: number | null;
   travelFeeCents: number | null;
   travelNote: string | null;
   cloud: {
@@ -147,6 +149,7 @@ export interface PublicContract {
     printSizeLabels: Record<PrintSize, string>;
     printFinishLabels: Record<PrintFinish, string>;
     productDelivery: string;
+    shippingCents: number | null;
     travelFeeCents: number | null;
     travelNote: string | null;
   };

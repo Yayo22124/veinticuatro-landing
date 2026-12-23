@@ -676,6 +676,7 @@ export function PhotobookSection({ c }: SectionProps) {
             <Typography sx={{ mt: 3, fontFamily: DISPLAY_FONT, fontSize: { xs: "2rem", md: "2.5rem" }, lineHeight: 1 }}>
               {c.photobook.price}
             </Typography>
+            <Typography sx={{ mt: 1, fontSize: "0.875rem", color: "text.secondary" }}>{c.photobook.shipping}</Typography>
             <Box component="dl" sx={{ m: 0, mt: 3 }}>
               {c.photobook.specs.map((spec) => (
                 <Box key={spec.label} sx={{ display: "grid", gridTemplateColumns: "110px 1fr", gap: 2, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>

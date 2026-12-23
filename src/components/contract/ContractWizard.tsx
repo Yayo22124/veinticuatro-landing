@@ -245,6 +245,10 @@ function estimate(contract: PublicContract, form: FormState): ContractAmounts {
       });
     }
   }
+  // Same label as SHIPPING_LABEL in the API (src/contract/terms.ts).
+  if (products.length > 0 && terms.shippingCents !== null) {
+    products.push({ description: "Envío de productos físicos (por pedido)", quantity: 1, unitCents: terms.shippingCents, totalCents: terms.shippingCents });
+  }
   return {
     coverageName: terms.coverage.name,
     serviceCents: service,

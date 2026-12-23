@@ -1,4 +1,4 @@
-import { getLandingContent, STUDIO } from "@/content/landing";
+import { getLandingContent, SHIPPING_PRICE, STUDIO } from "@/content/landing";
 
 // Structured data stays in Spanish: it describes the business for search engines.
 const { faq, photobook: PHOTOBOOK, prints: PRINTS, services } = getLandingContent("es");
@@ -11,6 +11,13 @@ const BUSINESS_ID = `${SITE_URL}/#business`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
 const toNumber = (price: string) => Number(price.replace(/[^\d.]/g, ""));
+
+/** Photobooks and prints: shipping charged once per order, within Mexico. */
+const SHIPPING = {
+  "@type": "OfferShippingDetails",
+  shippingRate: { "@type": "MonetaryAmount", value: toNumber(SHIPPING_PRICE), currency: "MXN" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "MX" },
+};
 
 /** schema.org graph for the public landing (LocalBusiness + WebSite + FAQ). */
 export function buildLandingJsonLd(description: string) {
@@ -80,6 +87,7 @@ export function buildLandingJsonLd(description: string) {
               "@type": "Offer",
               price: toNumber(PHOTOBOOK.price),
               priceCurrency: "MXN",
+              shippingDetails: SHIPPING,
               itemOffered: {
                 "@type": "Product",
                 name: "Fotolibro 25 × 51 cm",
@@ -91,6 +99,7 @@ export function buildLandingJsonLd(description: string) {
                 "@type": "Offer",
                 price: toNumber(size.prices[finish.id]),
                 priceCurrency: "MXN",
+                shippingDetails: SHIPPING,
                 itemOffered: {
                   "@type": "Product",
                   name: `Cuadro ${finish.name} ${size.name.toLowerCase()} ${size.cm}`,
