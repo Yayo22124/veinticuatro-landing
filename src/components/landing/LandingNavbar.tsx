@@ -85,15 +85,6 @@ export function LandingNavbar({ nav, quoteLink }: { nav: LandingContent["nav"]; 
             </Box>
             <ThemeToggle />
             <Button
-              component={Link}
-              href="/gallery"
-              color="inherit"
-              size="small"
-              sx={{ display: { xs: "none", sm: "inline-flex" }, color: "text.secondary" }}
-            >
-              {nav.clientAccess}
-            </Button>
-            <Button
               component="a"
               href={quoteLink}
               target="_blank"
@@ -134,9 +125,6 @@ export function LandingNavbar({ nav, quoteLink }: { nav: LandingContent["nav"]; 
               {link.label}
             </Box>
           ))}
-          <Box component={Link} href="/gallery" onClick={() => setOpen(false)} sx={{ color: "text.secondary", textDecoration: "none", fontSize: "1.375rem" }}>
-            {nav.clientAccess}
-          </Box>
         </Stack>
         <Button
           component="a"

@@ -92,7 +92,6 @@ export interface LandingContent {
     home: string;
     main: string;
     mobile: string;
-    clientAccess: string;
     quote: string;
     quoteWhatsapp: string;
     openMenu: string;
@@ -203,7 +202,6 @@ const ES: LandingContent = {
     home: "inicio",
     main: "Principal",
     mobile: "Principal móvil",
-    clientAccess: "Acceso clientes",
     quote: "Cotizar",
     quoteWhatsapp: "Cotizar por WhatsApp",
     openMenu: "Abrir menú",
@@ -444,7 +442,6 @@ const EN: LandingContent = {
     home: "home",
     main: "Main",
     mobile: "Main mobile",
-    clientAccess: "Client access",
     quote: "Get a quote",
     quoteWhatsapp: "Get a quote on WhatsApp",
     openMenu: "Open menu",
