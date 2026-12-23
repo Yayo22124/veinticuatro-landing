@@ -4,7 +4,7 @@ import { AdminShell } from "@/components/dashboard/AdminShell";
 import { LandingPhotosManager } from "@/components/dashboard/landing/LandingPhotosManager";
 import { landingPhotos } from "@/content/landing-photos";
 import { getServerIntl } from "@/i18n/server";
-import { getAdminToken } from "@/lib/admin-api";
+import { getAdminToken, isAdminApiConfigured } from "@/lib/admin-api";
 
 export async function generateMetadata(): Promise<Metadata> {
   const intl = await getServerIntl();
@@ -20,7 +20,7 @@ export default async function LandingPhotosPage() {
   }
   return (
     <AdminShell>
-      <LandingPhotosManager photos={landingPhotos()} editable={process.env.NODE_ENV === "development"} />
+      <LandingPhotosManager photos={await landingPhotos()} editable={isAdminApiConfigured()} />
     </AdminShell>
   );
 }

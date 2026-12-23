@@ -510,8 +510,9 @@ export function ServicesSection({ c }: SectionProps) {
 
 // ---------------------------------------------------------------- portfolio
 
-export function PortfolioSection({ c }: SectionProps) {
+export async function PortfolioSection({ c }: SectionProps) {
   const { portfolio } = c;
+  const series = await Promise.all(portfolio.collections.map((collection) => landingSeries(collection.id)));
   return (
     <Box component="section" id="portafolio" aria-label={c.sectionLabels.portfolio} sx={{ pt: SECTION_PY, scrollMarginTop: 72 }}>
       <Container maxWidth="lg">
@@ -533,8 +534,8 @@ export function PortfolioSection({ c }: SectionProps) {
         </Reveal>
       </Container>
 
-      {portfolio.collections.map((collection) => {
-        const photos = landingSeries(collection.id);
+      {portfolio.collections.map((collection, index) => {
+        const photos = series[index]!;
         const count = photos.length || collection.placeholders.length;
         const frameHeight = { xs: "min(56vh, 460px)", md: "min(64vh, 680px)" };
         return (
@@ -586,9 +587,9 @@ export function PortfolioSection({ c }: SectionProps) {
 
 // ----------------------------------------------------------------- delivery
 
-export function DeliverySection({ c }: SectionProps) {
+export async function DeliverySection({ c }: SectionProps) {
   // The gallery mock shows real work when there is some.
-  const thumbs = [...landingSeries("preboda"), ...landingSeries("xv")].slice(0, 6);
+  const thumbs = [...(await landingSeries("preboda")), ...(await landingSeries("xv"))].slice(0, 6);
   return (
     <Box component="section" aria-label={c.sectionLabels.delivery} sx={{ py: SECTION_PY, backgroundColor: "#121212", color: "#F5F5F5", ".dark &": { backgroundColor: "#161616", borderTop: "1px solid", borderBottom: "1px solid", borderColor: "divider" } }}>
       <Container maxWidth="lg">

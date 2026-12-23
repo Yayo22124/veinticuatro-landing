@@ -22,10 +22,11 @@ interface LandingPhotoProps {
 }
 
 /**
- * A real photo from public/landing when it exists, otherwise the editorial
- * placeholder with the same proportions (so the layout never jumps).
+ * The slot's photo (uploaded from the dashboard, or in public/landing) when it
+ * exists, otherwise the editorial placeholder with the same proportions (so
+ * the layout never jumps).
  */
-export function LandingPhoto({
+export async function LandingPhoto({
   spec,
   sizes,
   priority = false,
@@ -36,7 +37,7 @@ export function LandingPhoto({
   compact,
   rounded = true,
 }: LandingPhotoProps) {
-  const found = photo === undefined ? landingPhoto(spec.photo) : photo;
+  const found = photo === undefined ? await landingPhoto(spec.photo) : photo;
   if (!found) return <PhotoPlaceholder {...spec} compact={compact} sx={sx} />;
 
   const aspectRatio = natural ? `${found.width} / ${found.height}` : RATIOS[spec.ratio];

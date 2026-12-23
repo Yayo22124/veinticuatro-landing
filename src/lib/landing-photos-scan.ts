@@ -21,6 +21,8 @@ export interface LandingPhotoInfo {
   src: string;
   width: number;
   height: number;
+  /** Uploaded from the dashboard (R2); otherwise a file in public/landing. */
+  stored?: boolean;
 }
 
 const EXTENSIONS = /\.(jpe?g|png|webp)$/i;

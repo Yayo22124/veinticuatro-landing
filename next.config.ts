@@ -18,6 +18,22 @@ const securityHeaders = [
 // Private areas: never leak gallery slugs or invitation tokens via Referer.
 const privateReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
 
+/** Photos uploaded from /dashboard/landing are served by the Worker (cached for a year). */
+function landingPhotoPattern() {
+  const api = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!api) return [];
+  const url = new URL(api);
+  return [
+    {
+      protocol: url.protocol.replace(":", "") as "http" | "https",
+      hostname: url.hostname,
+      port: url.port,
+      pathname: `${url.pathname.replace(/\/+$/, "")}/api/landing/files/**`,
+      search: "",
+    },
+  ];
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -25,6 +41,7 @@ const nextConfig: NextConfig = {
   env: { LANDING_PHOTOS: JSON.stringify(scanLandingPhotos()) },
   images: {
     // Only the landing uses next/image; galleries serve R2 files directly.
+    // Landing photos come from the Worker; Vercel fetches each size once.
     // WebP only: one transformation per size keeps Vercel image usage low.
     formats: ["image/webp"],
     deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
@@ -33,6 +50,7 @@ const nextConfig: NextConfig = {
     // Landing photos carry ?v=<content hash> (a replaced photo gets a new URL);
     // every other local image keeps the default "no query string" rule.
     localPatterns: [{ pathname: "/landing/**" }, { pathname: "/**", search: "" }],
+    remotePatterns: landingPhotoPattern(),
   },
   async headers() {
     // Later entries override earlier ones for the same header key.
